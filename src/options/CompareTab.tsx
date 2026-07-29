@@ -1,18 +1,17 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import ReactECharts from 'echarts-for-react'
 import { GitCompare, Calendar, Activity, Zap } from 'lucide-react'
-import { DomainStats, PageVisitRecord } from '../storage/types'
+import { PageVisitRecord } from '../storage/types'
 import { cleanDomain } from '../storage/db'
 import { CustomSelect, SelectOption } from '../components/CustomSelect'
 import FaviconImg from '../components/FaviconImg'
-import { formatMs } from './utils'
+import { formatMs, DomainAggregation } from './utils'
 
 interface CompareTabProps {
-  domainStatsList: DomainStats[]
   domainSelectOptions: SelectOption[]
   initialDomain: string
   logs: PageVisitRecord[]
-  domainMap?: Record<string, any>
+  domainMap: Record<string, DomainAggregation>
 }
 
 export default function CompareTab({
@@ -23,96 +22,110 @@ export default function CompareTab({
 }: CompareTabProps) {
   const [compareDomain, setCompareDomain] = useState(initialDomain)
 
-  // 对比单站点：当前选择网站在所选周期内每一天的时间对比数据计算
-  const selectedDomainLogs = logs.filter(
-    (l) => cleanDomain(l.domain) === cleanDomain(compareDomain),
+  const selectedDomainLogs = useMemo(
+    () => logs.filter((l) => cleanDomain(l.domain) === cleanDomain(compareDomain)),
+    [logs, compareDomain],
   )
 
-  // 提取所选周期内的所有日期（升序排列，保证包含每一天）
-  const allDates = Array.from(new Set(logs.map((l) => l.date))).sort()
+  const { allDates, domainDailyActive, domainDailyOpen, currentTitle } = useMemo(() => {
+    const dailyMap = new Map<string, { active: number; open: number }>()
+    let firstTitle = ''
+    selectedDomainLogs.forEach((l) => {
+      const entry = dailyMap.get(l.date) || { active: 0, open: 0 }
+      entry.active += l.activeTimeMs
+      entry.open += l.openTimeMs
+      dailyMap.set(l.date, entry)
+      if (!firstTitle && l.title && l.title !== compareDomain) {
+        firstTitle = l.title
+      }
+    })
+    const dates = Array.from(dailyMap.keys()).sort()
+    const title = domainMap[compareDomain]?.title || firstTitle || compareDomain
+    return {
+      allDates: dates,
+      domainDailyActive: dates.map((d) => dailyMap.get(d)!.active),
+      domainDailyOpen: dates.map((d) => dailyMap.get(d)!.open),
+      currentTitle: title,
+    }
+  }, [selectedDomainLogs, compareDomain, domainMap])
 
-  const domainDailyActive = allDates.map((date) => {
-    return selectedDomainLogs
-      .filter((l) => l.date === date)
-      .reduce((sum, cur) => sum + cur.activeTimeMs, 0)
-  })
+  const {
+    totalDomainActiveMs,
+    totalDomainOpenMs,
+    avgDailyActiveMs,
+    maxDailyActiveMs,
+    avgFocusRate,
+    activeDaysCount,
+  } = useMemo(() => {
+    const totalActive = domainDailyActive.reduce((a, b) => a + b, 0)
+    const totalOpen = domainDailyOpen.reduce((a, b) => a + b, 0)
+    const activeDays = domainDailyActive.filter((val) => val > 0).length
+    return {
+      totalDomainActiveMs: totalActive,
+      totalDomainOpenMs: totalOpen,
+      avgDailyActiveMs: activeDays > 0 ? Math.round(totalActive / activeDays) : 0,
+      maxDailyActiveMs: domainDailyActive.length > 0 ? Math.max(...domainDailyActive) : 0,
+      avgFocusRate: totalOpen > 0 ? Math.min(100, Math.round((totalActive / totalOpen) * 100)) : 0,
+      activeDaysCount: activeDays,
+    }
+  }, [domainDailyActive, domainDailyOpen])
 
-  const domainDailyOpen = allDates.map((date) => {
-    return selectedDomainLogs
-      .filter((l) => l.date === date)
-      .reduce((sum, cur) => sum + cur.openTimeMs, 0)
-  })
-
-  // 统计指标
-  const totalDomainActiveMs = domainDailyActive.reduce((a, b) => a + b, 0)
-  const totalDomainOpenMs = domainDailyOpen.reduce((a, b) => a + b, 0)
-  const activeDaysCount = domainDailyActive.filter((val) => val > 0).length
-  const avgDailyActiveMs =
-    activeDaysCount > 0 ? Math.round(totalDomainActiveMs / activeDaysCount) : 0
-  const maxDailyActiveMs = domainDailyActive.length > 0 ? Math.max(...domainDailyActive) : 0
-  const avgFocusRate =
-    totalDomainOpenMs > 0
-      ? Math.min(100, Math.round((totalDomainActiveMs / totalDomainOpenMs) * 100))
-      : 0
-
-  const currentTitle =
-    domainMap && domainMap[compareDomain]?.title
-      ? domainMap[compareDomain].title
-      : selectedDomainLogs[0]?.title || compareDomain
-
-  const singleDomainDailyComparisonChartOption = {
-    backgroundColor: 'transparent',
-    tooltip: {
-      trigger: 'axis',
-      formatter: (params: any) => {
-        let res = `<div style="font-weight: bold; margin-bottom: 4px; color: #1E293B;">日期: ${params[0].axisValue}</div>`
-        params.forEach((p: any) => {
-          res += `<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; margin-top: 2px;">
+  const singleDomainDailyComparisonChartOption = useMemo(
+    () => ({
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params: any) => {
+          let res = `<div style="font-weight: bold; margin-bottom: 4px; color: #1E293B;">日期: ${params[0].axisValue}</div>`
+          params.forEach((p: any) => {
+            res += `<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; margin-top: 2px;">
             <span style="color: ${p.color}; font-weight: 600;">${p.marker} ${p.seriesName}</span>
             <b style="color: #0F172A; font-family: monospace;">${formatMs(p.value)}</b>
           </div>`
-        })
-        return res
+          })
+          return res
+        },
       },
-    },
-    legend: {
-      data: ['每日实际活跃时间', '每日总驻留时间'],
-      textStyle: { color: '#64748B', fontFamily: 'Inter' },
-      top: '0%',
-    },
-    grid: { left: '3%', right: '4%', bottom: '8%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: allDates.length > 0 ? allDates : ['无数据'],
-      axisLine: { lineStyle: { color: '#E2E8F0' } },
-      axisLabel: { color: '#64748B', fontFamily: 'Inter', fontSize: 11 },
-    },
-    yAxis: {
-      type: 'value',
-      axisLine: { lineStyle: { color: '#E2E8F0' } },
-      axisLabel: {
-        color: '#64748B',
-        formatter: (val: number) => `${Math.round(val / 60000)}分`,
+      legend: {
+        data: ['每日实际活跃时间', '每日总驻留时间'],
+        textStyle: { color: '#64748B', fontFamily: 'Inter' },
+        top: '0%',
       },
-      splitLine: { lineStyle: { color: '#F1F5F9' } },
-    },
-    series: [
-      {
-        name: '每日实际活跃时间',
-        type: 'bar',
-        barMaxWidth: 32,
-        data: domainDailyActive,
-        itemStyle: { color: '#2563EB', borderRadius: [4, 4, 0, 0] },
+      grid: { left: '3%', right: '4%', bottom: '8%', containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: allDates.length > 0 ? allDates : ['无数据'],
+        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLabel: { color: '#64748B', fontFamily: 'Inter', fontSize: 11 },
       },
-      {
-        name: '每日总驻留时间',
-        type: 'bar',
-        barMaxWidth: 32,
-        data: domainDailyOpen,
-        itemStyle: { color: '#94A3B8', borderRadius: [4, 4, 0, 0] },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLabel: {
+          color: '#64748B',
+          formatter: (val: number) => `${Math.round(val / 60000)}分`,
+        },
+        splitLine: { lineStyle: { color: '#F1F5F9' } },
       },
-    ],
-  }
+      series: [
+        {
+          name: '每日实际活跃时间',
+          type: 'bar',
+          barMaxWidth: 32,
+          data: domainDailyActive,
+          itemStyle: { color: '#2563EB', borderRadius: [4, 4, 0, 0] },
+        },
+        {
+          name: '每日总驻留时间',
+          type: 'bar',
+          barMaxWidth: 32,
+          data: domainDailyOpen,
+          itemStyle: { color: '#94A3B8', borderRadius: [4, 4, 0, 0] },
+        },
+      ],
+    }),
+    [allDates, domainDailyActive, domainDailyOpen],
+  )
 
   return (
     <div className='space-y-6 animate-in fade-in duration-200'>

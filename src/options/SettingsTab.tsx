@@ -62,6 +62,15 @@ export default function SettingsTab({
 }: SettingsTabProps) {
   const [newBlacklistItem, setNewBlacklistItem] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  function debouncedSave(settings: AppSettings) {
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = setTimeout(async () => {
+      await saveSettings(settings)
+      onFlashMessage('设置已自动保存')
+    }, 300)
+  }
 
   // 优美的自定义确认弹窗 State
   const [modalConfig, setModalConfig] = useState<{
@@ -87,8 +96,7 @@ export default function SettingsTab({
   async function updateField<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
     const newSettings = { ...settings, [key]: value }
     onSettingsChange(newSettings)
-    await saveSettings(newSettings)
-    onFlashMessage('设置已自动保存')
+    debouncedSave(newSettings)
   }
 
   async function handleAddBlacklist() {

@@ -24,6 +24,7 @@ export default function DateRangePicker({
 
   // 点击外部自动关闭下拉框
   useEffect(() => {
+    if (!isOpen) return
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false)
@@ -31,7 +32,7 @@ export default function DateRangePicker({
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+  }, [isOpen])
 
   useEffect(() => {
     setTempStart(startDate)

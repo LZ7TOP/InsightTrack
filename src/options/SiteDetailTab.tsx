@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Clock, Globe, ChevronRight, ChevronDown, Activity, Zap } from 'lucide-react'
 import { PageVisitRecord } from '../storage/types'
 import { cleanDomain } from '../storage/db'
@@ -29,43 +29,51 @@ export default function SiteDetailTab({
   }
 
   // 按 URL 归并并记录每次切换的具体流水
-  const siteLogs = logs.filter((l) => cleanDomain(l.domain) === selectedDomain)
-  const pageMap: Record<
-    string,
-    {
-      title: string
-      url: string
-      activeMs: number
-      openMs: number
-      visitCount: number
-      lastDate: string
-      sessions: PageVisitRecord[]
-    }
-  > = {}
+  const siteLogs = useMemo(
+    () => logs.filter((l) => cleanDomain(l.domain) === selectedDomain),
+    [logs, selectedDomain],
+  )
 
-  siteLogs.forEach((log) => {
-    const key = log.url
-    if (!pageMap[key]) {
-      pageMap[key] = {
-        title: log.title || selectedDomain,
-        url: log.url,
-        activeMs: 0,
-        openMs: 0,
-        visitCount: 0,
-        lastDate: log.date,
-        sessions: [],
+  const { aggregatedPageList } = useMemo(() => {
+    const map: Record<
+      string,
+      {
+        title: string
+        url: string
+        activeMs: number
+        openMs: number
+        visitCount: number
+        lastDate: string
+        sessions: PageVisitRecord[]
       }
+    > = {}
+
+    siteLogs.forEach((log) => {
+      const key = log.url
+      if (!map[key]) {
+        map[key] = {
+          title: log.title || selectedDomain,
+          url: log.url,
+          activeMs: 0,
+          openMs: 0,
+          visitCount: 0,
+          lastDate: log.date,
+          sessions: [],
+        }
+      }
+      map[key].activeMs += log.activeTimeMs
+      map[key].openMs += log.openTimeMs
+      map[key].visitCount += 1
+      map[key].sessions.push(log)
+
+      if (log.date > map[key].lastDate) map[key].lastDate = log.date
+      if (log.title && log.title !== selectedDomain) map[key].title = log.title
+    })
+
+    return {
+      aggregatedPageList: Object.values(map).sort((a, b) => b.activeMs - a.activeMs),
     }
-    pageMap[key].activeMs += log.activeTimeMs
-    pageMap[key].openMs += log.openTimeMs
-    pageMap[key].visitCount += 1
-    pageMap[key].sessions.push(log)
-
-    if (log.date > pageMap[key].lastDate) pageMap[key].lastDate = log.date
-    if (log.title && log.title !== selectedDomain) pageMap[key].title = log.title
-  })
-
-  const aggregatedPageList = Object.values(pageMap).sort((a, b) => b.activeMs - a.activeMs)
+  }, [siteLogs, selectedDomain])
   const currentActiveMs = domainMap[selectedDomain]?.active || 0
   const currentOpenMs = domainMap[selectedDomain]?.open || 0
   const focusRate =

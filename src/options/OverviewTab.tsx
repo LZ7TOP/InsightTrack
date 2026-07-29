@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import ReactECharts from 'echarts-for-react'
 import { Activity, Clock, Zap, Globe } from 'lucide-react'
 import { DomainStats } from '../storage/types'
@@ -21,11 +22,13 @@ export default function OverviewTab({
   domainMap,
   logs,
 }: OverviewTabProps) {
-  // 域名详细信息索引表
-  const domainDetailsMap: Record<string, DomainStats> = {}
-  domainStatsList.forEach((item) => {
-    domainDetailsMap[item.domain] = item
-  })
+  const domainDetailsMap = useMemo<Record<string, DomainStats>>(() => {
+    const map: Record<string, DomainStats> = {}
+    domainStatsList.forEach((item) => {
+      map[item.domain] = item
+    })
+    return map
+  }, [domainStatsList])
 
   // SVG 内联图标定义 (替代原表情符号)
   const globeIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`
@@ -35,36 +38,42 @@ export default function OverviewTab({
   const zapIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#BC4800" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
 
   // 1. 实际活跃时间对比图数据 (横向条形图，按 activeTimeMs 降序)
-  const sortedByActive = [...domainStatsList]
-    .sort((a, b) => b.activeTimeMs - a.activeTimeMs)
-    .slice(0, 10)
-  const activeYLabels = sortedByActive.map(
-    (d) => (domainMap && domainMap[d.domain] && domainMap[d.domain].title) || d.domain,
+  const sortedByActive = useMemo(
+    () => [...domainStatsList].sort((a, b) => b.activeTimeMs - a.activeTimeMs).slice(0, 10),
+    [domainStatsList],
   )
-  const activeValues = sortedByActive.map((d) => d.activeTimeMs)
+  const activeYLabels = useMemo(
+    () =>
+      sortedByActive.map(
+        (d) => (domainMap && domainMap[d.domain] && domainMap[d.domain].title) || d.domain,
+      ),
+    [sortedByActive, domainMap],
+  )
+  const activeValues = useMemo(() => sortedByActive.map((d) => d.activeTimeMs), [sortedByActive])
 
-  const activeComparisonChartOption = {
-    backgroundColor: 'transparent',
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: (params: any) => {
-        const p = params[0]
-        const idx = p.dataIndex
-        const item = sortedByActive[idx]
-        const domain = item ? item.domain : p.name
-        const title = (domainMap && domainMap[domain] && domainMap[domain].title) || domain
-        const detail = domainDetailsMap[domain] ||
-          item || {
-            activeTimeMs: p.value,
-            openTimeMs: p.value,
-          }
-        const activeMs = detail.activeTimeMs || 0
-        const openMs = detail.openTimeMs || 0
-        const idleMs = Math.max(0, openMs - activeMs)
-        const rate = openMs > 0 ? Math.round((activeMs / openMs) * 100) : 0
+  const activeComparisonChartOption = useMemo(
+    () => ({
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter: (params: any) => {
+          const p = params[0]
+          const idx = p.dataIndex
+          const item = sortedByActive[idx]
+          const domain = item ? item.domain : p.name
+          const title = (domainMap && domainMap[domain] && domainMap[domain].title) || domain
+          const detail = domainDetailsMap[domain] ||
+            item || {
+              activeTimeMs: p.value,
+              openTimeMs: p.value,
+            }
+          const activeMs = detail.activeTimeMs || 0
+          const openMs = detail.openTimeMs || 0
+          const idleMs = Math.max(0, openMs - activeMs)
+          const rate = openMs > 0 ? Math.round((activeMs / openMs) * 100) : 0
 
-        return `<div style="font-weight: bold; font-size: 13px; margin-bottom: 2px; color: #0F172A; display: flex; align-items: center; gap: 6px;">
+          return `<div style="font-weight: bold; font-size: 13px; margin-bottom: 2px; color: #0F172A; display: flex; align-items: center; gap: 6px;">
           ${globeIcon} <span>${title}</span>
         </div>
         <div style="font-size: 11px; color: #64748B; margin-bottom: 8px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; font-family: monospace; padding-left: 20px;">
@@ -88,92 +97,113 @@ export default function OverviewTab({
             <b style="color: #BC4800; font-family: monospace;">${rate}%</b>
           </div>
         </div>`
+        },
       },
-    },
-    grid: { left: '3%', right: '28%', bottom: '3%', top: '3%', containLabel: true },
-    xAxis: {
-      type: 'value',
-      axisLine: { lineStyle: { color: '#E2E8F0' } },
-      axisLabel: { color: '#64748B', formatter: (val: number) => `${Math.round(val / 60000)}分` },
-      splitLine: { lineStyle: { color: '#F1F5F9' } },
-    },
-    yAxis: {
-      type: 'category',
-      data: activeYLabels,
-      inverse: true,
-      axisLine: { lineStyle: { color: '#E2E8F0' } },
-      axisLabel: {
-        color: '#64748B',
-        fontFamily: 'Inter',
-        fontSize: 11,
-        formatter: (val: string) => (val.length > 14 ? val.slice(0, 14) + '...' : val),
+      grid: { left: '3%', right: '28%', bottom: '3%', top: '3%', containLabel: true },
+      xAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLabel: { color: '#64748B', formatter: (val: number) => `${Math.round(val / 60000)}分` },
+        splitLine: { lineStyle: { color: '#F1F5F9' } },
       },
-    },
-    series: [
-      {
-        name: '实际活跃时间',
-        type: 'bar',
-        barWidth: '14px',
-        data: activeValues,
-        label: {
-          show: true,
-          position: 'right',
-          color: '#475569',
-          fontSize: 11,
+      yAxis: {
+        type: 'category',
+        data: activeYLabels,
+        inverse: true,
+        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLabel: {
+          color: '#64748B',
           fontFamily: 'Inter',
-          formatter: (params: any) => {
-            const item = sortedByActive[params.dataIndex]
-            const domain = item ? item.domain : ''
-            return `${domain} (${formatMs(params.value)})`
-          },
-        },
-        itemStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 1,
-            y2: 0,
-            colorStops: [
-              { offset: 0, color: '#3B82F6' },
-              { offset: 1, color: '#1D4ED8' },
-            ],
-          },
-          borderRadius: [0, 8, 8, 0],
+          fontSize: 11,
+          formatter: (val: string) => (val.length > 14 ? val.slice(0, 14) + '...' : val),
         },
       },
+      series: [
+        {
+          name: '实际活跃时间',
+          type: 'bar',
+          barWidth: '14px',
+          data: activeValues,
+          label: {
+            show: true,
+            position: 'right',
+            color: '#475569',
+            fontSize: 11,
+            fontFamily: 'Inter',
+            formatter: (params: any) => {
+              const item = sortedByActive[params.dataIndex]
+              const domain = item ? item.domain : ''
+              return `${domain} (${formatMs(params.value)})`
+            },
+          },
+          itemStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 1,
+              y2: 0,
+              colorStops: [
+                { offset: 0, color: '#3B82F6' },
+                { offset: 1, color: '#1D4ED8' },
+              ],
+            },
+            borderRadius: [0, 8, 8, 0],
+          },
+        },
+      ],
+    }),
+    [
+      sortedByActive,
+      activeYLabels,
+      activeValues,
+      domainMap,
+      domainDetailsMap,
+      globeIcon,
+      activityIcon,
+      clockIcon,
+      pauseIcon,
+      zapIcon,
     ],
-  }
+  )
 
   // 2. 挂机/后台驻留时间对比图数据 (横向条形图，按 openTimeMs 降序)
-  const sortedByOpen = [...domainStatsList].sort((a, b) => b.openTimeMs - a.openTimeMs).slice(0, 10)
-  const openYLabels = sortedByOpen.map(
-    (d) => (domainMap && domainMap[d.domain] && domainMap[d.domain].title) || d.domain,
+  const sortedByOpen = useMemo(
+    () => [...domainStatsList].sort((a, b) => b.openTimeMs - a.openTimeMs).slice(0, 10),
+    [domainStatsList],
   )
-  const openValues = sortedByOpen.map((d) => d.openTimeMs)
+  const openYLabels = useMemo(
+    () =>
+      sortedByOpen.map(
+        (d) => (domainMap && domainMap[d.domain] && domainMap[d.domain].title) || d.domain,
+      ),
+    [sortedByOpen, domainMap],
+  )
+  const openValues = useMemo(() => sortedByOpen.map((d) => d.openTimeMs), [sortedByOpen])
 
-  const idleComparisonChartOption = {
-    backgroundColor: 'transparent',
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: (params: any) => {
-        const p = params[0]
-        const idx = p.dataIndex
-        const item = sortedByOpen[idx]
-        const domain = item ? item.domain : p.name
-        const title = (domainMap && domainMap[domain] && domainMap[domain].title) || domain
-        const detail = domainDetailsMap[domain] ||
-          item || {
-            activeTimeMs: p.value,
-            openTimeMs: p.value,
-          }
-        const activeMs = detail.activeTimeMs || 0
-        const openMs = detail.openTimeMs || 0
-        const idleMs = Math.max(0, openMs - activeMs)
-        const rate = openMs > 0 ? Math.round((activeMs / openMs) * 100) : 0
+  const idleComparisonChartOption = useMemo(
+    () => ({
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter: (params: any) => {
+          const p = params[0]
+          const idx = p.dataIndex
+          const item = sortedByOpen[idx]
+          const domain = item ? item.domain : p.name
+          const title = (domainMap && domainMap[domain] && domainMap[domain].title) || domain
+          const detail = domainDetailsMap[domain] ||
+            item || {
+              activeTimeMs: p.value,
+              openTimeMs: p.value,
+            }
+          const activeMs = detail.activeTimeMs || 0
+          const openMs = detail.openTimeMs || 0
+          const idleMs = Math.max(0, openMs - activeMs)
+          const rate = openMs > 0 ? Math.round((activeMs / openMs) * 100) : 0
 
-        return `<div style="font-weight: bold; font-size: 13px; margin-bottom: 2px; color: #0F172A; display: flex; align-items: center; gap: 6px;">
+          return `<div style="font-weight: bold; font-size: 13px; margin-bottom: 2px; color: #0F172A; display: flex; align-items: center; gap: 6px;">
           ${globeIcon} <span>${title}</span>
         </div>
         <div style="font-size: 11px; color: #64748B; margin-bottom: 8px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; font-family: monospace; padding-left: 20px;">
@@ -197,89 +227,108 @@ export default function OverviewTab({
             <b style="color: #BC4800; font-family: monospace;">${rate}%</b>
           </div>
         </div>`
+        },
       },
-    },
-    grid: { left: '3%', right: '28%', bottom: '3%', top: '3%', containLabel: true },
-    xAxis: {
-      type: 'value',
-      axisLine: { lineStyle: { color: '#E2E8F0' } },
-      axisLabel: { color: '#64748B', formatter: (val: number) => `${Math.round(val / 60000)}分` },
-      splitLine: { lineStyle: { color: '#F1F5F9' } },
-    },
-    yAxis: {
-      type: 'category',
-      data: openYLabels,
-      inverse: true,
-      axisLine: { lineStyle: { color: '#E2E8F0' } },
-      axisLabel: {
-        color: '#64748B',
-        fontFamily: 'Inter',
-        fontSize: 11,
-        formatter: (val: string) => (val.length > 14 ? val.slice(0, 14) + '...' : val),
+      grid: { left: '3%', right: '28%', bottom: '3%', top: '3%', containLabel: true },
+      xAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLabel: { color: '#64748B', formatter: (val: number) => `${Math.round(val / 60000)}分` },
+        splitLine: { lineStyle: { color: '#F1F5F9' } },
       },
-    },
-    series: [
-      {
-        name: '挂机/后台驻留时间',
-        type: 'bar',
-        barWidth: '14px',
-        data: openValues,
-        label: {
-          show: true,
-          position: 'right',
-          color: '#475569',
-          fontSize: 11,
+      yAxis: {
+        type: 'category',
+        data: openYLabels,
+        inverse: true,
+        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLabel: {
+          color: '#64748B',
           fontFamily: 'Inter',
-          formatter: (params: any) => {
-            const item = sortedByOpen[params.dataIndex]
-            const domain = item ? item.domain : ''
-            return `${domain} (${formatMs(params.value)})`
+          fontSize: 11,
+          formatter: (val: string) => (val.length > 14 ? val.slice(0, 14) + '...' : val),
+        },
+      },
+      series: [
+        {
+          name: '挂机/后台驻留时间',
+          type: 'bar',
+          barWidth: '14px',
+          data: openValues,
+          label: {
+            show: true,
+            position: 'right',
+            color: '#475569',
+            fontSize: 11,
+            fontFamily: 'Inter',
+            formatter: (params: any) => {
+              const item = sortedByOpen[params.dataIndex]
+              const domain = item ? item.domain : ''
+              return `${domain} (${formatMs(params.value)})`
+            },
+          },
+          itemStyle: {
+            color: '#94A3B8',
+            borderRadius: [0, 8, 8, 0],
           },
         },
-        itemStyle: {
-          color: '#94A3B8',
-          borderRadius: [0, 8, 8, 0],
-        },
-      },
+      ],
+    }),
+    [
+      sortedByOpen,
+      openYLabels,
+      openValues,
+      domainMap,
+      domainDetailsMap,
+      globeIcon,
+      activityIcon,
+      clockIcon,
+      pauseIcon,
+      zapIcon,
     ],
-  }
+  )
 
   // 24小时分布
-  const hourMap: number[] = new Array(24).fill(0)
-  logs.forEach((log) => {
-    if (log.hour >= 0 && log.hour < 24) {
-      hourMap[log.hour] += log.activeTimeMs
-    }
-  })
+  const hourMap = useMemo(() => {
+    const map: number[] = new Array(24).fill(0)
+    logs.forEach((log) => {
+      if (log.hour >= 0 && log.hour < 24) {
+        map[log.hour] += log.activeTimeMs
+      }
+    })
+    return map
+  }, [logs])
 
-  const hourOption = {
-    backgroundColor: 'transparent',
-    tooltip: {
-      trigger: 'axis',
-      formatter: (params: any) => `${params[0].axisValue}点: ${formatMs(params[0].value)}`,
-    },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: Array.from({ length: 24 }, (_, i) => `${i}`),
-      axisLine: { lineStyle: { color: '#E2E8F0' } },
-      axisLabel: { color: '#64748B' },
-    },
-    yAxis: {
-      type: 'value',
-      axisLine: { lineStyle: { color: '#E2E8F0' } },
-      axisLabel: { color: '#64748B', formatter: (val: number) => `${Math.round(val / 60000)}分` },
-      splitLine: { lineStyle: { color: '#F1F5F9' } },
-    },
-    series: [
-      {
-        name: '活跃时长',
-        type: 'bar',
-        data: hourMap,
-        itemStyle: { color: '#2563EB', borderRadius: [4, 4, 0, 0] },
+  const hourOption = useMemo(
+    () => ({
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params: any) => `${params[0].axisValue}点: ${formatMs(params[0].value)}`,
       },
-    ],
-  }
+      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: Array.from({ length: 24 }, (_, i) => `${i}`),
+        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLabel: { color: '#64748B' },
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLabel: { color: '#64748B', formatter: (val: number) => `${Math.round(val / 60000)}分` },
+        splitLine: { lineStyle: { color: '#F1F5F9' } },
+      },
+      series: [
+        {
+          name: '活跃时长',
+          type: 'bar',
+          data: hourMap,
+          itemStyle: { color: '#2563EB', borderRadius: [4, 4, 0, 0] },
+        },
+      ],
+    }),
+    [hourMap],
+  )
 
   return (
     <div className='space-y-6'>

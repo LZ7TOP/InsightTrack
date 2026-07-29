@@ -35,6 +35,7 @@ export function CustomSelect({
   const selectedOption = options.find((opt) => opt.value === value)
 
   useEffect(() => {
+    if (!isOpen) return
     function handleClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false)
@@ -42,7 +43,7 @@ export function CustomSelect({
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+  }, [isOpen])
 
   const filteredOptions = searchable
     ? options.filter(

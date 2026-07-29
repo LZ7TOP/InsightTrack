@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { RotateCw, CheckCircle2 } from 'lucide-react'
 import { getVisitLogsByDateRange, getSettings, getLocalDateStr, cleanDomain } from '../storage/db'
 import { PageVisitRecord, AppSettings } from '../storage/types'
@@ -123,20 +123,29 @@ export default function Options() {
   }
 
   // 聚合逻辑
-  const domainMap = buildDomainMap(logs, cleanDomain)
-  const siteList = buildSiteList(domainMap)
-  const domainStatsList = buildDomainStatsList(siteList)
+  const domainMap = useMemo(() => buildDomainMap(logs, cleanDomain), [logs])
+  const siteList = useMemo(() => buildSiteList(domainMap), [domainMap])
+  const domainStatsList = useMemo(() => buildDomainStatsList(siteList), [siteList])
 
-  // 下拉选择 Option 构造
-  const domainSelectOptions: SelectOption[] = domainStatsList.map((d) => ({
-    value: d.domain,
-    label: d.domain,
-    subLabel: formatMs(d.activeTimeMs),
-  }))
+  const domainSelectOptions: SelectOption[] = useMemo(
+    () =>
+      domainStatsList.map((d) => ({
+        value: d.domain,
+        label: d.domain,
+        subLabel: formatMs(d.activeTimeMs),
+      })),
+    [domainStatsList],
+  )
 
-  const totalActiveMs = logs.reduce((sum, item) => sum + item.activeTimeMs, 0)
-  const totalOpenMs = logs.reduce((sum, item) => sum + item.openTimeMs, 0)
-  const focusScore = totalOpenMs > 0 ? Math.round((totalActiveMs / totalOpenMs) * 100) : 0
+  const totalActiveMs = useMemo(
+    () => logs.reduce((sum, item) => sum + item.activeTimeMs, 0),
+    [logs],
+  )
+  const totalOpenMs = useMemo(() => logs.reduce((sum, item) => sum + item.openTimeMs, 0), [logs])
+  const focusScore = useMemo(
+    () => (totalOpenMs > 0 ? Math.round((totalActiveMs / totalOpenMs) * 100) : 0),
+    [totalActiveMs, totalOpenMs],
+  )
 
   return (
     <div className='flex h-screen bg-[#F0F2F8] text-slate-800 font-sans overflow-hidden'>
@@ -223,7 +232,6 @@ export default function Options() {
 
           {activeTab === 'compare' && (
             <CompareTab
-              domainStatsList={domainStatsList}
               domainSelectOptions={domainSelectOptions}
               initialDomain={selectedDomain}
               logs={logs}
