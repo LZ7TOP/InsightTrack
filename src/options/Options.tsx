@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { RotateCw, CheckCircle2 } from 'lucide-react'
 import { getVisitLogsByDateRange, getSettings, getLocalDateStr, cleanDomain } from '../storage/db'
 import { PageVisitRecord, AppSettings } from '../storage/types'
 import { SelectOption } from '../components/CustomSelect'
+import { SkeletonCard, SkeletonChart } from '../components/Skeleton'
 
 import Sidebar from './Sidebar'
 import OverviewTab from './OverviewTab'
@@ -39,6 +40,8 @@ export default function Options() {
   const [selectedDomain, setSelectedDomain] = useState<string>('')
   const [refreshing, setRefreshing] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState<string>('')
+  const [initialLoading, setInitialLoading] = useState<boolean>(true)
+  const initialLoadDone = useRef(false)
 
   // 键盘快捷键
   useEffect(() => {
@@ -138,6 +141,11 @@ export default function Options() {
 
       const domains = Array.from(new Set(fetchedLogs.map((l) => cleanDomain(l.domain))))
       setSelectedDomain((prev) => (prev ? prev : domains.length > 0 ? domains[0] : ''))
+
+      if (!initialLoadDone.current) {
+        initialLoadDone.current = true
+        setInitialLoading(false)
+      }
     } catch (err) {
       console.error('Error loading dashboard data:', err)
     }
@@ -209,7 +217,7 @@ export default function Options() {
 
           <div className='flex items-center space-x-3'>
             {statusMessage && (
-              <div className='flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-xl text-xs font-bold animate-in fade-in duration-200'>
+              <div className='flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-bold animate-in fade-in duration-200'>
                 <CheckCircle2 className='w-4 h-4' />
                 <span>{statusMessage}</span>
               </div>
@@ -242,50 +250,67 @@ export default function Options() {
 
         {/* 动态渲染组件化的各 Tab 内容页 */}
         <div className='px-8 pb-8 flex-1'>
-          {activeTab === 'overview' && (
-            <OverviewTab
-              totalActiveMs={totalActiveMs}
-              totalOpenMs={totalOpenMs}
-              focusScore={focusScore}
-              domainStatsList={domainStatsList}
-              domainMap={domainMap}
-              logs={logs}
-            />
-          )}
+          {initialLoading ? (
+            <div className='space-y-6'>
+              <div className='grid grid-cols-3 gap-6'>
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+              </div>
+              <div className='grid grid-cols-2 gap-6'>
+                <SkeletonChart />
+                <SkeletonChart />
+              </div>
+              <SkeletonChart />
+            </div>
+          ) : (
+            <>
+              {activeTab === 'overview' && (
+                <OverviewTab
+                  totalActiveMs={totalActiveMs}
+                  totalOpenMs={totalOpenMs}
+                  focusScore={focusScore}
+                  domainStatsList={domainStatsList}
+                  domainMap={domainMap}
+                  logs={logs}
+                />
+              )}
 
-          {activeTab === 'site_list' && (
-            <SiteListTab siteList={siteList} onJumpToDetail={handleJumpToDetail} />
-          )}
+              {activeTab === 'site_list' && (
+                <SiteListTab siteList={siteList} onJumpToDetail={handleJumpToDetail} />
+              )}
 
-          {activeTab === 'site_detail' && (
-            <SiteDetailTab
-              selectedDomain={selectedDomain}
-              onDomainChange={setSelectedDomain}
-              domainSelectOptions={domainSelectOptions}
-              domainMap={domainMap}
-              logs={logs}
-            />
-          )}
+              {activeTab === 'site_detail' && (
+                <SiteDetailTab
+                  selectedDomain={selectedDomain}
+                  onDomainChange={setSelectedDomain}
+                  domainSelectOptions={domainSelectOptions}
+                  domainMap={domainMap}
+                  logs={logs}
+                />
+              )}
 
-          {activeTab === 'compare' && (
-            <CompareTab
-              domainSelectOptions={domainSelectOptions}
-              initialDomain={selectedDomain}
-              logs={logs}
-              domainMap={domainMap}
-            />
-          )}
+              {activeTab === 'compare' && (
+                <CompareTab
+                  domainSelectOptions={domainSelectOptions}
+                  initialDomain={selectedDomain}
+                  logs={logs}
+                  domainMap={domainMap}
+                />
+              )}
 
-          {activeTab === 'about' && <AboutTab />}
+              {activeTab === 'about' && <AboutTab />}
 
-          {activeTab === 'settings' && (
-            <SettingsTab
-              settings={settings}
-              logs={logs}
-              onSettingsChange={setSettingsState}
-              onDataChange={loadData}
-              onFlashMessage={showFlashMessage}
-            />
+              {activeTab === 'settings' && (
+                <SettingsTab
+                  settings={settings}
+                  logs={logs}
+                  onSettingsChange={setSettingsState}
+                  onDataChange={loadData}
+                  onFlashMessage={showFlashMessage}
+                />
+              )}
+            </>
           )}
         </div>
       </main>

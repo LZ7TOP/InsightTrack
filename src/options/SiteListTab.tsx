@@ -3,6 +3,7 @@ import { Search, ArrowUpDown, ExternalLink } from 'lucide-react'
 import { CustomSelect, SelectOption } from '../components/CustomSelect'
 import FaviconImg from '../components/FaviconImg'
 import TooltipText from '../components/TooltipText'
+import EmptyState from '../components/EmptyState'
 import { SiteListItem, formatMs } from './utils'
 
 type SortKey = 'active' | 'open' | 'visits' | 'focus'
@@ -75,13 +76,11 @@ export default function SiteListTab({ siteList, onJumpToDetail }: SiteListTabPro
         </div>
 
         {filteredSiteList.length === 0 ? (
-          <div className='text-center py-12 text-slate-400 dark:text-gray-500 text-xs font-medium'>
-            暂无匹配的网站数据
-          </div>
+          <EmptyState title='暂无匹配的网站记录' />
         ) : (
           <div className='overflow-x-auto max-h-[600px] overflow-y-auto rounded-xl border border-slate-200 dark:border-neutral-800 relative'>
             <table className='w-full text-left text-xs border-collapse'>
-              <thead className='bg-slate-50 text-[#64748B] dark:text-gray-400 font-bold sticky top-0 z-20 shadow-sm'>
+              <thead className='bg-slate-50 dark:bg-neutral-950 text-[#64748B] dark:text-gray-400 font-bold sticky top-0 z-20 shadow-sm'>
                 <tr>
                   <th className='p-3.5 sticky left-0 z-30 bg-slate-50 dark:bg-neutral-950 min-w-[220px] border-b border-r border-slate-200 dark:border-neutral-800'>
                     网站图标与名称 (固定列)
@@ -106,14 +105,14 @@ export default function SiteListTab({ siteList, onJumpToDetail }: SiteListTabPro
                   </th>
                 </tr>
               </thead>
-              <tbody className='divide-y divide-slate-100'>
+              <tbody className='divide-y divide-slate-100 dark:divide-neutral-900'>
                 {filteredSiteList.map((site) => (
                   <tr
                     key={site.domain}
                     className='group hover:bg-slate-50 dark:hover:bg-neutral-900 transition-colors'
                   >
                     {/* 标题列固定在最左侧 */}
-                    <td className='p-3.5 font-semibold text-slate-800 dark:text-gray-200 sticky left-0 z-10 bg-white dark:bg-black group-hover:bg-slate-50 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
+                    <td className='p-3.5 font-semibold text-slate-800 dark:text-gray-200 sticky left-0 z-10 bg-white dark:bg-black group-hover:bg-slate-50 dark:group-hover:bg-neutral-900 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
                       <div className='flex items-center space-x-3'>
                         <FaviconImg domain={site.domain} />
                         <TooltipText

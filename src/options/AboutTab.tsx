@@ -27,14 +27,14 @@ export default function AboutTab() {
               <h1 className='text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight'>
                 InsightTrack
               </h1>
-              <span className='px-2.5 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full text-xs font-bold'>
+              <span className='px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-full text-xs font-bold'>
                 v1.1.1
               </span>
-              <span className='px-2.5 py-0.5 bg-slate-100 dark:bg-neutral-900 text-slate-600 rounded-full text-xs font-bold'>
+              <span className='px-2.5 py-0.5 bg-slate-100 dark:bg-neutral-900 text-slate-600 dark:text-gray-300 rounded-full text-xs font-bold'>
                 Manifest V3
               </span>
             </div>
-            <p className='text-xs font-semibold text-slate-500 dark: text-slate-400 dark:text-gray-500  mt-1.5'>
+            <p className='text-xs font-semibold text-slate-500 dark:text-gray-500 mt-1.5'>
               精准网页注意力与时间分析浏览器扩展 · 区分页面驻留与实际活跃时间
             </p>
           </div>
@@ -75,7 +75,7 @@ export default function AboutTab() {
           <Sparkles className='w-4 h-4 text-[#2563EB]' />
           <span>项目简介</span>
         </div>
-        <p className='text-xs text-slate-600 leading-relaxed'>
+        <p className='text-xs text-slate-600 dark:text-gray-300 leading-relaxed'>
           <strong>InsightTrack</strong> 是一款由 <strong>LZ7工作室</strong> 开发并开源的现代
           Chromium 浏览器扩展，致力于帮助用户量化、分析和提升自己的网页浏览与时间利用效率。
           不同于传统浏览器历史记录只记录「访问了什么」，InsightTrack 能精准区分
@@ -83,7 +83,7 @@ export default function AboutTab() {
           <strong>页面驻留时间</strong>（标签页挂机与后台总时长）。
         </p>
 
-        <div className='mt-3 bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3.5 flex items-start space-x-3 text-xs text-emerald-900'>
+        <div className='mt-3 bg-emerald-50/60 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 rounded-xl p-3.5 flex items-start space-x-3 text-xs text-emerald-900 dark:text-emerald-400'>
           <ShieldCheck className='w-4 h-4 text-emerald-600 shrink-0 mt-0.5' />
           <div className='leading-relaxed font-medium'>
             <strong>隐私承诺</strong>：所有切页流水日志与访问数据完全存储在浏览器本地 IndexedDB
@@ -100,7 +100,7 @@ export default function AboutTab() {
             <Zap className='w-4 h-4 text-[#2563EB]' />
             <span>智能双维度时间追踪</span>
           </div>
-          <ul className='text-xs text-slate-600 space-y-2 leading-relaxed'>
+          <ul className='text-xs text-slate-600 dark:text-gray-300 space-y-2 leading-relaxed'>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
               <span>
@@ -128,7 +128,7 @@ export default function AboutTab() {
             <BarChart3 className='w-4 h-4 text-indigo-600' />
             <span>全维度可视化仪表盘</span>
           </div>
-          <ul className='text-xs text-slate-600 space-y-2 leading-relaxed'>
+          <ul className='text-xs text-slate-600 dark:text-gray-300 space-y-2 leading-relaxed'>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5' />
               <span>
@@ -156,7 +156,7 @@ export default function AboutTab() {
             <Target className='w-4 h-4 text-emerald-600' />
             <span>偏好设置与数据安全</span>
           </div>
-          <ul className='text-xs text-slate-600 space-y-2 leading-relaxed'>
+          <ul className='text-xs text-slate-600 dark:text-gray-300 space-y-2 leading-relaxed'>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
               <span>
@@ -186,7 +186,7 @@ export default function AboutTab() {
             <Globe className='w-4 h-4 text-[#2563EB]' />
             <span>交互体验升级</span>
           </div>
-          <ul className='text-xs text-slate-600 space-y-2 leading-relaxed'>
+          <ul className='text-xs text-slate-600 dark:text-gray-300 space-y-2 leading-relaxed'>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
               <span>
@@ -219,7 +219,7 @@ export default function AboutTab() {
             <ShieldCheck className='w-4 h-4 text-emerald-600' />
             <span>数据与稳定性增强</span>
           </div>
-          <ul className='text-xs text-slate-600 space-y-2 leading-relaxed'>
+          <ul className='text-xs text-slate-600 dark:text-gray-300 space-y-2 leading-relaxed'>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
               <span>
@@ -259,7 +259,7 @@ export default function AboutTab() {
             <div className='font-bold text-slate-900 dark:text-white mb-1'>
               TooltipText 智能文本提示框
             </div>
-            <div className='text-slate-500 leading-relaxed'>
+            <div className='text-slate-500 dark:text-gray-400 leading-relaxed'>
               使用 React Portal 挂载至 document.body，配合 scrollWidth
               自动判定文本截断状态，无缝解决表格 overflow 裁剪问题。
             </div>
@@ -268,7 +268,7 @@ export default function AboutTab() {
             <div className='font-bold text-slate-900 dark:text-white mb-1'>
               ConfirmModal 现代毛玻璃弹窗
             </div>
-            <div className='text-slate-500 leading-relaxed'>
+            <div className='text-slate-500 dark:text-gray-400 leading-relaxed'>
               全面替代浏览器原生 window.confirm 与 alert 弹窗，提供语义化操作指示与防误触二次校验。
             </div>
           </div>
@@ -276,7 +276,7 @@ export default function AboutTab() {
             <div className='font-bold text-slate-900 dark:text-white mb-1'>
               FaviconImg 多源 Fallback 图标
             </div>
-            <div className='text-slate-500 leading-relaxed'>
+            <div className='text-slate-500 dark:text-gray-400 leading-relaxed'>
               依次尝试网站自带 favicon -&gt; DuckDuckGo API -&gt; Google API -&gt;
               默认兜底图标，保障国内网络加载通畅。
             </div>
@@ -285,7 +285,7 @@ export default function AboutTab() {
             <div className='font-bold text-slate-900 dark:text-white mb-1'>
               DateRangePicker 时间下拉选择器
             </div>
-            <div className='text-slate-500 leading-relaxed'>
+            <div className='text-slate-500 dark:text-gray-400 leading-relaxed'>
               集成预设快捷选择与自定义日期区间弹窗，自动识别同一天（00:00:00 -
               23:59:59）全天流水匹配。
             </div>

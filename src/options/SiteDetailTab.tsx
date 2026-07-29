@@ -94,7 +94,7 @@ export default function SiteDetailTab({
               <h2 className='text-xl font-extrabold text-slate-900 dark:text-white tracking-tight'>
                 {domainMap[selectedDomain]?.title || selectedDomain}
               </h2>
-              <span className='px-2.5 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200/80 rounded-lg text-xs font-mono font-bold shadow-xs'>
+              <span className='px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/80 rounded-lg text-xs font-mono font-bold shadow-xs'>
                 {selectedDomain}
               </span>
             </div>
@@ -163,10 +163,10 @@ export default function SiteDetailTab({
 
         <div className='overflow-x-auto max-h-[600px] overflow-y-auto rounded-xl border border-slate-200 dark:border-neutral-800 relative'>
           <table className='w-full text-left text-xs border-collapse'>
-            <thead className='bg-slate-50 text-[#64748B] dark:text-gray-400 font-bold sticky top-0 z-20 shadow-sm'>
+            <thead className='bg-slate-50 dark:bg-neutral-950 text-[#64748B] dark:text-gray-400 font-bold sticky top-0 z-20 shadow-sm'>
               <tr>
                 <th className='p-3 w-8 border-b border-slate-200 dark:border-neutral-800 sticky left-0 z-30 bg-slate-50 dark:bg-neutral-950'></th>
-                <th className='p-3 border-b border-r border-slate-200 sticky left-8 z-30 bg-slate-50 dark:bg-neutral-950 min-w-[220px]'>
+                <th className='p-3 border-b border-r border-slate-200 dark:border-neutral-800 sticky left-8 z-30 bg-slate-50 dark:bg-neutral-950 min-w-[220px]'>
                   页面标题 (固定列)
                 </th>
                 <th className='p-3 border-b border-slate-200 dark:border-neutral-800'>完整 URL</th>
@@ -184,7 +184,7 @@ export default function SiteDetailTab({
                 </th>
               </tr>
             </thead>
-            <tbody className='divide-y divide-slate-100'>
+            <tbody className='divide-y divide-slate-100 dark:divide-neutral-900'>
               {aggregatedPageList.slice(0, 30).map((page, idx) => {
                 const isExpanded = !!expandedUrls[page.url]
                 const sortedSessions = [...page.sessions].sort((a, b) => b.timestamp - a.timestamp)
@@ -195,7 +195,7 @@ export default function SiteDetailTab({
                       onClick={() => toggleExpandUrl(page.url)}
                       className={`group cursor-pointer transition-colors ${
                         isExpanded
-                          ? 'bg-blue-50/60'
+                          ? 'bg-blue-50/60 dark:bg-blue-950/60'
                           : ' hover:bg-slate-50 dark:hover:bg-neutral-900'
                       }`}
                     >
@@ -206,7 +206,7 @@ export default function SiteDetailTab({
                           <ChevronRight className='w-4 h-4 text-slate-400' />
                         )}
                       </td>
-                      <td className='p-3 font-semibold text-slate-800 dark:text-gray-200 sticky left-8 z-10 bg-white dark:bg-black group- hover:bg-slate-50 dark:hover:bg-neutral-900 border-r border-slate-200 min-w-[220px] shadow-sm'>
+                      <td className='p-3 font-semibold text-slate-800 dark:text-gray-200 sticky left-8 z-10 bg-white dark:bg-black group- hover:bg-slate-50 dark:hover:bg-neutral-900 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
                         <TooltipText
                           text={page.title || '无标题'}
                           maxWidthClass='max-w-[200px]'
@@ -246,7 +246,7 @@ export default function SiteDetailTab({
 
                             <div className='max-h-60 overflow-y-auto rounded-lg border border-slate-100 dark:border-neutral-900'>
                               <table className='w-full text-left text-[11px] font-mono'>
-                                <thead className='bg-slate-100 text-[#64748B] dark:text-gray-400 font-bold sticky top-0 z-10'>
+                                <thead className='bg-slate-100 dark:bg-neutral-900 text-[#64748B] dark:text-gray-400 font-bold sticky top-0 z-10'>
                                   <tr>
                                     <th className='p-2 w-12 text-center'>#</th>
                                     <th className='p-2'>具体切换时刻</th>
@@ -255,7 +255,7 @@ export default function SiteDetailTab({
                                     <th className='p-2'>状态标识</th>
                                   </tr>
                                 </thead>
-                                <tbody className='divide-y divide-slate-100'>
+                                <tbody className='divide-y divide-slate-100 dark:divide-neutral-900'>
                                   {sortedSessions.map((sess, sIdx) => {
                                     const isSessionActive = sess.activeTimeMs > 0
                                     return (
@@ -277,7 +277,7 @@ export default function SiteDetailTab({
                                         </td>
                                         <td className='p-2'>
                                           {isSessionActive ? (
-                                            <span className='px-2 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200 rounded-md font-sans text-[10px] font-bold'>
+                                            <span className='px-2 py-0.5 bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-md font-sans text-[10px] font-bold'>
                                               前台聚焦活跃
                                             </span>
                                           ) : (

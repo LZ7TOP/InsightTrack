@@ -11,6 +11,7 @@ import { DomainStats } from '../storage/types'
 import FaviconImg from '../components/FaviconImg'
 import { formatDurationMs } from '../lib/format'
 import { PopupSkeleton } from '../components/Skeleton'
+import EmptyState from '../components/EmptyState'
 
 export default function Popup() {
   const [currentDomain, setCurrentDomain] = useState<string>('')
@@ -263,9 +264,7 @@ export default function Popup() {
       <div className='mt-2'>
         <h3 className='text-xs font-bold text-[#64748B] dark:text-gray-400 mb-2'>今日最常访问</h3>
         {!topDomains || topDomains.length === 0 ? (
-          <div className='text-center py-4 text-xs text-[#64748B] dark:text-gray-400'>
-            暂无访问记录
-          </div>
+          <EmptyState title='开始浏览网页，数据将在此显示' />
         ) : (
           <div className='space-y-2'>
             {topDomains.map((item) => {

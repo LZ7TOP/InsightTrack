@@ -137,7 +137,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
           {!isCollapsed ? (
             <>
               <div className='text-slate-400 dark:text-gray-500 font-medium'>
-                InsightTrack v1.1.0
+                InsightTrack v1.1.1
               </div>
               <a
                 href='https://github.com/LZ7TOP'

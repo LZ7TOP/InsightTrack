@@ -129,7 +129,7 @@ export function CustomSelect({
             </div>
           )}
 
-          <div className='max-h-60 overflow-y-auto p-1.5 space-y-0.5'>
+          <div className='max-h-60 overflow-y-auto p-1.5 space-y-0.5' role='listbox'>
             {filteredOptions.length === 0 ? (
               <div className='text-center py-4 text-xs text-slate-400 dark:text-gray-500'>
                 无匹配结果

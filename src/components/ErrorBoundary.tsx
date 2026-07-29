@@ -33,7 +33,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
       if (this.props.fallback) return this.props.fallback
       return (
         <div className='flex flex-col items-center justify-center min-h-[400px] bg-white dark:bg-black border border-red-200 rounded-2xl p-8 text-center space-y-4'>
-          <div className='w-14 h-14 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center'>
+          <div className='w-14 h-14 rounded-2xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 flex items-center justify-center'>
             <svg
               width='24'
               height='24'

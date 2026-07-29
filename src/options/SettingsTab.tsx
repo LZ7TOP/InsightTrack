@@ -58,6 +58,16 @@ const refreshIntervalOptions: SelectOption[] = [
   { value: '30', label: '每 30 秒自动刷新' },
 ]
 
+const darkModeOptions: SelectOption[] = [
+  { value: 'light', label: '亮色模式', icon: <Sun className='w-3.5 h-3.5 text-amber-500' /> },
+  { value: 'dark', label: '暗色模式', icon: <Moon className='w-3.5 h-3.5 text-blue-400' /> },
+  {
+    value: 'system',
+    label: '跟随系统',
+    icon: <Monitor className='w-3.5 h-3.5 text-emerald-500' />,
+  },
+]
+
 export default function SettingsTab({
   settings,
   logs,
@@ -461,49 +471,36 @@ export default function SettingsTab({
           )}
         </div>
 
-        {/* 深色模式 */}
+        {/* 暗色模式 */}
         <div className='flex items-center justify-between'>
           <div>
             <span className='text-xs font-bold text-slate-800 dark:text-gray-200 block'>
               暗色模式
             </span>
             <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5'>
-              {settings.darkMode === 'light'
-                ? '当前：亮色模式'
-                : settings.darkMode === 'dark'
-                  ? '当前：暗色模式'
-                  : '当前：跟随系统'}
+              选择亮色、暗色或跟随系统主题自动切换
             </span>
           </div>
-          <button
-            onClick={() => {
-              const next =
-                settings.darkMode === 'light'
-                  ? 'dark'
-                  : settings.darkMode === 'dark'
-                    ? 'system'
-                    : 'light'
-              updateField('darkMode', next)
-              applyTheme(next)
-              watchSystemTheme(next)
+          <CustomSelect
+            options={darkModeOptions}
+            value={settings.darkMode}
+            onChange={(val) => {
+              const mode = val as 'light' | 'dark' | 'system'
+              updateField('darkMode', mode)
+              applyTheme(mode)
+              watchSystemTheme(mode)
             }}
-            className='p-1.5 rounded-xl transition-all hover:bg-slate-100 dark:hover:bg-neutral-800'
-            title={
-              settings.darkMode === 'light'
-                ? '切换暗色模式'
-                : settings.darkMode === 'dark'
-                  ? '切换跟随系统'
-                  : '切换亮色模式'
+            className='w-36'
+            icon={
+              settings.darkMode === 'dark' ? (
+                <Moon className='w-3.5 h-3.5' />
+              ) : settings.darkMode === 'system' ? (
+                <Monitor className='w-3.5 h-3.5' />
+              ) : (
+                <Sun className='w-3.5 h-3.5' />
+              )
             }
-          >
-            {settings.darkMode === 'dark' ? (
-              <Moon className='w-8 h-8 text-blue-400' />
-            ) : settings.darkMode === 'system' ? (
-              <Monitor className='w-8 h-8 text-emerald-500' />
-            ) : (
-              <Sun className='w-8 h-8 text-amber-500' />
-            )}
-          </button>
+          />
         </div>
       </div>
 
@@ -715,7 +712,7 @@ export default function SettingsTab({
             </div>
             <button
               onClick={handleClearOldLogs}
-              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 dark:border-neutral-800 hover:bg-amber-50 text-amber-700 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all'
+              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 dark:border-neutral-800 hover:bg-amber-50 dark:hover:bg-amber-950 text-amber-700 dark:text-amber-400 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all'
             >
               <CalendarX className='w-3.5 h-3.5 text-amber-600' />
               <span className='whitespace-nowrap'>清理 30 天前记录</span>

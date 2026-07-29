@@ -55,10 +55,10 @@ export default function ConfirmModal({
           <div
             className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
               isDanger
-                ? 'bg-red-50 text-red-600 border border-red-200'
+                ? 'bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800'
                 : isWarning
-                  ? 'bg-amber-50 text-amber-600 border border-amber-200'
-                  : 'bg-blue-50 text-[#2563EB] border border-blue-200'
+                  ? 'bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800'
+                  : 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
             }`}
           >
             {isDanger || isWarning ? (

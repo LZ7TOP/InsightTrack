@@ -70,17 +70,20 @@ export default function CompareTab({
     }
   }, [domainDailyActive, domainDailyOpen])
 
+  const isDark =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+
   const singleDomainDailyComparisonChartOption = useMemo(
     () => ({
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'axis',
         formatter: (params: any) => {
-          let res = `<div style="font-weight: bold; margin-bottom: 4px; color: #1E293B;">日期: ${params[0].axisValue}</div>`
+          let res = `<div style="font-weight: bold; margin-bottom: 4px; color: ${isDark ? '#E2E8F0' : '#1E293B'};">日期: ${params[0].axisValue}</div>`
           params.forEach((p: any) => {
             res += `<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; margin-top: 2px;">
             <span style="color: ${p.color}; font-weight: 600;">${p.marker} ${p.seriesName}</span>
-            <b style="color: #0F172A; font-family: monospace;">${formatMs(p.value)}</b>
+            <b style="color: ${isDark ? '#F8FAFC' : '#0F172A'}; font-family: monospace;">${formatMs(p.value)}</b>
           </div>`
           })
           return res
@@ -88,24 +91,24 @@ export default function CompareTab({
       },
       legend: {
         data: ['每日实际活跃时间', '每日总驻留时间'],
-        textStyle: { color: '#64748B', fontFamily: 'Inter' },
+        textStyle: { color: isDark ? '#94A3B8' : '#64748B', fontFamily: 'Inter' },
         top: '0%',
       },
       grid: { left: '3%', right: '4%', bottom: '8%', containLabel: true },
       xAxis: {
         type: 'category',
         data: allDates.length > 0 ? allDates : ['无数据'],
-        axisLine: { lineStyle: { color: '#E2E8F0' } },
-        axisLabel: { color: '#64748B', fontFamily: 'Inter', fontSize: 11 },
+        axisLine: { lineStyle: { color: isDark ? '#475569' : '#E2E8F0' } },
+        axisLabel: { color: isDark ? '#94A3B8' : '#64748B', fontFamily: 'Inter', fontSize: 11 },
       },
       yAxis: {
         type: 'value',
-        axisLine: { lineStyle: { color: '#E2E8F0' } },
+        axisLine: { lineStyle: { color: isDark ? '#475569' : '#E2E8F0' } },
         axisLabel: {
-          color: '#64748B',
+          color: isDark ? '#94A3B8' : '#64748B',
           formatter: (val: number) => `${Math.round(val / 60000)}分`,
         },
-        splitLine: { lineStyle: { color: '#F1F5F9' } },
+        splitLine: { lineStyle: { color: isDark ? '#334155' : '#F1F5F9' } },
       },
       series: [
         {
@@ -120,7 +123,7 @@ export default function CompareTab({
           type: 'bar',
           barMaxWidth: 32,
           data: domainDailyOpen,
-          itemStyle: { color: '#94A3B8', borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: isDark ? '#64748B' : '#94A3B8', borderRadius: [4, 4, 0, 0] },
         },
       ],
     }),
@@ -142,7 +145,7 @@ export default function CompareTab({
               <h2 className='text-xl font-extrabold text-slate-900 dark:text-white tracking-tight'>
                 {currentTitle}
               </h2>
-              <span className='px-2.5 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200/80 rounded-lg text-xs font-mono font-bold shadow-xs'>
+              <span className='px-2.5 py-0.5 bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/80 rounded-lg text-xs font-mono font-bold shadow-xs'>
                 {compareDomain}
               </span>
             </div>
@@ -218,7 +221,12 @@ export default function CompareTab({
             直观观察该网站在每一天的时间波动与专注趋势
           </span>
         </div>
-        <ReactECharts option={singleDomainDailyComparisonChartOption} style={{ height: '340px' }} />
+        <ReactECharts
+          option={singleDomainDailyComparisonChartOption}
+          style={{ height: '340px' }}
+          role='img'
+          aria-label='单站每日对比图'
+        />
       </div>
     </div>
   )

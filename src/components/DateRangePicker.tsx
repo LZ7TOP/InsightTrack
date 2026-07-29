@@ -112,9 +112,9 @@ export default function DateRangePicker({
             <div className='grid grid-cols-3 gap-1.5'>
               <button
                 onClick={() => handleSelectPreset('today')}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
                   dateRange === 'today'
-                    ? 'bg-blue-50 text-[#2563EB] border border-blue-200'
+                    ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-800'
                 }`}
               >
@@ -122,9 +122,9 @@ export default function DateRangePicker({
               </button>
               <button
                 onClick={() => handleSelectPreset('7days')}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
                   dateRange === '7days'
-                    ? 'bg-blue-50 text-[#2563EB] border border-blue-200'
+                    ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-800'
                 }`}
               >
@@ -132,9 +132,9 @@ export default function DateRangePicker({
               </button>
               <button
                 onClick={() => handleSelectPreset('30days')}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
                   dateRange === '30days'
-                    ? 'bg-blue-50 text-[#2563EB] border border-blue-200'
+                    ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-800'
                 }`}
               >
