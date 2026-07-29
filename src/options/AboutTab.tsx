@@ -13,9 +13,9 @@ import {
 
 export default function AboutTab() {
   return (
-    <div className='space-y-6 animate-in fade-in duration-200 select-none text-slate-800 pb-4'>
+    <div className='space-y-6 animate-in fade-in duration-200 select-none text-slate-800 dark:text-slate-200 pb-4'>
       {/* 顶部 Header 品牌卡片 (参照 README 简约纯净设计) */}
-      <div className='bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6'>
+      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6'>
         <div className='flex items-center space-x-5'>
           <img
             src='/logo.svg'
@@ -24,17 +24,17 @@ export default function AboutTab() {
           />
           <div>
             <div className='flex items-center space-x-3'>
-              <h1 className='text-2xl font-extrabold text-slate-900 tracking-tight'>
+              <h1 className='text-2xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight'>
                 InsightTrack
               </h1>
               <span className='px-2.5 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full text-xs font-bold'>
                 v1.1.0
               </span>
-              <span className='px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-full text-xs font-bold'>
+              <span className='px-2.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-600 rounded-full text-xs font-bold'>
                 Manifest V3
               </span>
             </div>
-            <p className='text-xs font-semibold text-slate-500 mt-1.5'>
+            <p className='text-xs font-semibold text-slate-500 dark: text-slate-400 dark:text-slate-500  mt-1.5'>
               精准网页注意力与时间分析浏览器扩展 · 区分页面驻留与实际活跃时间
             </p>
           </div>
@@ -64,14 +64,14 @@ export default function AboutTab() {
               className='w-4 h-4 object-contain rounded-sm invert'
             />
             <span>GitHub 仓库</span>
-            <ExternalLink className='w-3.5 h-3.5 text-slate-400' />
+            <ExternalLink className='w-3.5 h-3.5  text-slate-400 dark:text-slate-500 ' />
           </a>
         </div>
       </div>
 
       {/* ✨ 项目简介与隐私承诺 */}
-      <div className='bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3'>
-        <div className='flex items-center space-x-2 text-slate-900 font-bold text-base border-b border-slate-100 pb-3'>
+      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-3'>
+        <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-base border-b border-slate-100 dark:border-slate-800 pb-3'>
           <Sparkles className='w-4 h-4 text-[#2563EB]' />
           <span>项目简介</span>
         </div>
@@ -95,8 +95,8 @@ export default function AboutTab() {
       {/* 🚀 核心特性板块 (卡片阵列) */}
       <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
         {/* 智能双维度时间追踪 */}
-        <div className='bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3'>
-          <div className='flex items-center space-x-2 text-slate-900 font-bold text-sm'>
+        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm space-y-3'>
+          <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-sm'>
             <Zap className='w-4 h-4 text-[#2563EB]' />
             <span>智能双维度时间追踪</span>
           </div>
@@ -123,8 +123,8 @@ export default function AboutTab() {
         </div>
 
         {/* 全维度数据可视化 */}
-        <div className='bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3'>
-          <div className='flex items-center space-x-2 text-slate-900 font-bold text-sm'>
+        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm space-y-3'>
+          <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-sm'>
             <BarChart3 className='w-4 h-4 text-indigo-600' />
             <span>全维度可视化仪表盘</span>
           </div>
@@ -151,8 +151,8 @@ export default function AboutTab() {
         </div>
 
         {/* 偏好设置与数据安全 */}
-        <div className='bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3'>
-          <div className='flex items-center space-x-2 text-slate-900 font-bold text-sm'>
+        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm space-y-3'>
+          <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-sm'>
             <Target className='w-4 h-4 text-emerald-600' />
             <span>偏好设置与数据安全</span>
           </div>
@@ -180,34 +180,42 @@ export default function AboutTab() {
       </div>
 
       {/* 🎨 极致 UI 与组件封装 */}
-      <div className='bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4'>
-        <div className='flex items-center space-x-2 text-slate-900 font-bold text-base border-b border-slate-100 pb-3'>
+      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-4'>
+        <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-base border-b border-slate-100 dark:border-slate-800 pb-3'>
           <Layers className='w-4 h-4 text-[#2563EB]' />
           <span>极致 UI 与封装组件</span>
         </div>
         <div className='grid grid-cols-1 md:grid-cols-2 gap-4 text-xs'>
-          <div className='p-3 bg-slate-50 rounded-xl border border-slate-200/80'>
-            <div className='font-bold text-slate-900 mb-1'>TooltipText 智能文本提示框</div>
+          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80'>
+            <div className='font-bold text-slate-900 dark:text-slate-50 mb-1'>
+              TooltipText 智能文本提示框
+            </div>
             <div className='text-slate-500 leading-relaxed'>
               使用 React Portal 挂载至 document.body，配合 scrollWidth
               自动判定文本截断状态，无缝解决表格 overflow 裁剪问题。
             </div>
           </div>
-          <div className='p-3 bg-slate-50 rounded-xl border border-slate-200/80'>
-            <div className='font-bold text-slate-900 mb-1'>ConfirmModal 现代毛玻璃弹窗</div>
+          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80'>
+            <div className='font-bold text-slate-900 dark:text-slate-50 mb-1'>
+              ConfirmModal 现代毛玻璃弹窗
+            </div>
             <div className='text-slate-500 leading-relaxed'>
               全面替代浏览器原生 window.confirm 与 alert 弹窗，提供语义化操作指示与防误触二次校验。
             </div>
           </div>
-          <div className='p-3 bg-slate-50 rounded-xl border border-slate-200/80'>
-            <div className='font-bold text-slate-900 mb-1'>FaviconImg 多源 Fallback 图标</div>
+          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80'>
+            <div className='font-bold text-slate-900 dark:text-slate-50 mb-1'>
+              FaviconImg 多源 Fallback 图标
+            </div>
             <div className='text-slate-500 leading-relaxed'>
               依次尝试网站自带 favicon -&gt; DuckDuckGo API -&gt; Google API -&gt;
               默认兜底图标，保障国内网络加载通畅。
             </div>
           </div>
-          <div className='p-3 bg-slate-50 rounded-xl border border-slate-200/80'>
-            <div className='font-bold text-slate-900 mb-1'>DateRangePicker 时间下拉选择器</div>
+          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80'>
+            <div className='font-bold text-slate-900 dark:text-slate-50 mb-1'>
+              DateRangePicker 时间下拉选择器
+            </div>
             <div className='text-slate-500 leading-relaxed'>
               集成预设快捷选择与自定义日期区间弹窗，自动识别同一天（00:00:00 -
               23:59:59）全天流水匹配。
@@ -217,26 +225,26 @@ export default function AboutTab() {
       </div>
 
       {/* 🛠️ 技术栈与版本表格 */}
-      <div className='bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4'>
-        <div className='flex items-center space-x-2 text-slate-900 font-bold text-base border-b border-slate-100 pb-3'>
+      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-4'>
+        <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-base border-b border-slate-100 dark:border-slate-800 pb-3'>
           <Code2 className='w-4 h-4 text-[#2563EB]' />
           <span>技术栈与架构规范</span>
         </div>
         <div className='grid grid-cols-2 md:grid-cols-4 gap-4 text-xs'>
-          <div className='p-3 bg-slate-50 rounded-xl text-center border border-slate-200/60'>
-            <div className='text-slate-400 font-semibold mb-1'>扩展规范</div>
+          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-slate-500  font-semibold mb-1'>扩展规范</div>
             <div className='font-bold text-slate-800'>Chrome Manifest V3</div>
           </div>
-          <div className='p-3 bg-slate-50 rounded-xl text-center border border-slate-200/60'>
-            <div className='text-slate-400 font-semibold mb-1'>前端框架</div>
+          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-slate-500  font-semibold mb-1'>前端框架</div>
             <div className='font-bold text-slate-800'>React 18 + TypeScript</div>
           </div>
-          <div className='p-3 bg-slate-50 rounded-xl text-center border border-slate-200/60'>
-            <div className='text-slate-400 font-semibold mb-1'>样式系统</div>
+          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-slate-500  font-semibold mb-1'>样式系统</div>
             <div className='font-bold text-slate-800'>TailwindCSS</div>
           </div>
-          <div className='p-3 bg-slate-50 rounded-xl text-center border border-slate-200/60'>
-            <div className='text-slate-400 font-semibold mb-1'>图表引擎</div>
+          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-slate-500  font-semibold mb-1'>图表引擎</div>
             <div className='font-bold text-slate-800'>Apache ECharts 5</div>
           </div>
         </div>

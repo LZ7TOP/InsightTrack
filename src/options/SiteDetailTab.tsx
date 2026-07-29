@@ -82,23 +82,25 @@ export default function SiteDetailTab({
   return (
     <div className='space-y-6 animate-in fade-in duration-200'>
       {/* 顶部网站 Header 介绍卡片 (1:1 匹配用户要求) */}
-      <div className='bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
+      <div className='bg-white border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
         <div className='flex items-center space-x-4'>
           {/* 网站大图标 */}
           <FaviconImg
             domain={selectedDomain}
-            className='w-14 h-14 rounded-2xl object-contain shadow-sm border border-slate-100 p-1 shrink-0 bg-slate-50'
+            className='w-14 h-14 rounded-2xl object-contain shadow-sm border border-slate-100 dark:border-slate-800 p-1 shrink-0 bg-slate-50'
           />
           <div>
             <div className='flex flex-wrap items-center gap-2.5'>
-              <h2 className='text-xl font-extrabold text-slate-900 tracking-tight'>
+              <h2 className='text-xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight'>
                 {domainMap[selectedDomain]?.title || selectedDomain}
               </h2>
               <span className='px-2.5 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200/80 rounded-lg text-xs font-mono font-bold shadow-xs'>
                 {selectedDomain}
               </span>
             </div>
-            <p className='text-xs font-medium text-[#64748B] mt-1.5'>单站注意力与时间深度分析</p>
+            <p className='text-xs font-medium text-[#64748B] dark:text-slate-400 mt-1.5'>
+              单站注意力与时间深度分析
+            </p>
           </div>
         </div>
 
@@ -118,27 +120,27 @@ export default function SiteDetailTab({
 
       {/* 单站核心数据指标卡片 */}
       <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
-        <div className='bg-white border border-slate-200 p-5 rounded-2xl shadow-sm space-y-2'>
+        <div className='bg-white border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-2'>
           <div className='flex items-center justify-between text-[#2563EB] text-xs font-bold'>
             <span>单站实际活跃时间</span>
             <Activity className='w-4 h-4 text-[#2563EB]' />
           </div>
-          <div className='text-2xl font-bold text-slate-900 tracking-tight font-mono'>
+          <div className='text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight font-mono'>
             {formatMs(currentActiveMs)}
           </div>
         </div>
 
-        <div className='bg-white border border-slate-200 p-5 rounded-2xl shadow-sm space-y-2'>
-          <div className='flex items-center justify-between text-[#64748B] text-xs font-bold'>
+        <div className='bg-white border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-2'>
+          <div className='flex items-center justify-between text-[#64748B] dark:text-slate-400 text-xs font-bold'>
             <span>单站总驻留时间</span>
             <Clock className='w-4 h-4 text-[#64748B]' />
           </div>
-          <div className='text-2xl font-bold text-slate-800 tracking-tight font-mono'>
+          <div className='text-2xl font-bold text-slate-800 dark:text-slate-200 tracking-tight font-mono'>
             {formatMs(currentOpenMs)}
           </div>
         </div>
 
-        <div className='bg-white border border-slate-200 p-5 rounded-2xl shadow-sm space-y-2'>
+        <div className='bg-white border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-2'>
           <div className='flex items-center justify-between text-[#BC4800] text-xs font-bold'>
             <span>单站专注率</span>
             <Zap className='w-4 h-4 text-[#BC4800]' />
@@ -149,20 +151,20 @@ export default function SiteDetailTab({
         </div>
       </div>
 
-      <div className='bg-white border border-slate-200 p-6 rounded-2xl shadow-sm'>
+      <div className='bg-white border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm'>
         <div className='flex items-center justify-between mb-4'>
           <h3 className='text-sm font-bold text-slate-900'>最常访问页面明细 ({selectedDomain})</h3>
-          <span className='text-xs text-[#64748B] font-medium'>
+          <span className='text-xs text-[#64748B] dark:text-slate-400 font-medium'>
             标题与完整 URL 超出时，悬停即可弹出查看全称；点击行可展开切页流水
           </span>
         </div>
 
-        <div className='overflow-x-auto max-h-[600px] overflow-y-auto rounded-xl border border-slate-200 relative'>
+        <div className='overflow-x-auto max-h-[600px] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 relative'>
           <table className='w-full text-left text-xs border-collapse'>
-            <thead className='bg-slate-50 text-[#64748B] font-bold sticky top-0 z-20 shadow-sm'>
+            <thead className='bg-slate-50 text-[#64748B] dark:text-slate-400 font-bold sticky top-0 z-20 shadow-sm'>
               <tr>
                 <th className='p-3 w-8 border-b border-slate-200 sticky left-0 z-30 bg-slate-50'></th>
-                <th className='p-3 border-b border-r border-slate-200 sticky left-8 z-30 bg-slate-50 min-w-[220px]'>
+                <th className='p-3 border-b border-r border-slate-200 sticky left-8 z-30 bg-slate-50 dark:bg-slate-800 min-w-[220px]'>
                   页面标题 (固定列)
                 </th>
                 <th className='p-3 border-b border-slate-200'>完整 URL</th>
@@ -182,52 +184,54 @@ export default function SiteDetailTab({
                     <tr
                       onClick={() => toggleExpandUrl(page.url)}
                       className={`group cursor-pointer transition-colors ${
-                        isExpanded ? 'bg-blue-50/60' : 'hover:bg-slate-50'
+                        isExpanded ? 'bg-blue-50/60' : ' hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <td className='p-3 text-center text-[#64748B] sticky left-0 z-10 bg-white group-hover:bg-slate-50'>
+                      <td className='p-3 text-center text-[#64748B] dark:text-slate-400 sticky left-0 z-10 bg-white dark:bg-slate-900 group- hover:bg-slate-50 dark:hover:bg-slate-800'>
                         {isExpanded ? (
                           <ChevronDown className='w-4 h-4 text-[#2563EB]' />
                         ) : (
                           <ChevronRight className='w-4 h-4 text-slate-400' />
                         )}
                       </td>
-                      <td className='p-3 font-semibold text-slate-800 sticky left-8 z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 min-w-[220px] shadow-sm'>
+                      <td className='p-3 font-semibold text-slate-800 dark:text-slate-200 sticky left-8 z-10 bg-white dark:bg-slate-900 group- hover:bg-slate-50 dark:hover:bg-slate-800 border-r border-slate-200 min-w-[220px] shadow-sm'>
                         <TooltipText
                           text={page.title || '无标题'}
                           maxWidthClass='max-w-[200px]'
                           className='font-bold text-slate-900'
                         />
                       </td>
-                      <td className='p-3 text-[#64748B] font-mono max-w-[280px]'>
+                      <td className='p-3 text-[#64748B] dark:text-slate-400 font-mono max-w-[280px]'>
                         <TooltipText text={page.url} maxWidthClass='max-w-[260px]' asMonospace />
                       </td>
-                      <td className='p-3 font-bold text-slate-700 whitespace-nowrap'>
-                        <span className='px-2 py-0.5 bg-slate-100 rounded-md border border-slate-200'>
+                      <td className='p-3 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap'>
+                        <span className='px-2 py-0.5 bg-slate-100 dark:bg-slate-700 rounded-md border border-slate-200'>
                           {page.visitCount} 次切换
                         </span>
                       </td>
                       <td className='p-3 text-[#2563EB] font-bold whitespace-nowrap'>
                         {formatMs(page.activeMs)}
                       </td>
-                      <td className='p-3 text-[#64748B] font-medium whitespace-nowrap'>
+                      <td className='p-3 text-[#64748B] dark:text-slate-400 font-medium whitespace-nowrap'>
                         {formatMs(page.openMs)}
                       </td>
-                      <td className='p-3 text-[#64748B] whitespace-nowrap'>{page.lastDate}</td>
+                      <td className='p-3 text-[#64748B] dark:text-slate-400 whitespace-nowrap'>
+                        {page.lastDate}
+                      </td>
                     </tr>
 
                     {isExpanded && (
                       <tr className='bg-slate-50/80'>
                         <td colSpan={7} className='p-4 border-t border-b border-blue-100'>
-                          <div className='bg-white rounded-xl p-4 border border-slate-200 shadow-inner'>
-                            <h4 className='text-xs font-bold text-slate-900 mb-3 flex items-center space-x-2'>
+                          <div className='bg-white rounded-xl p-4 border border-slate-200 dark:border-slate-700 shadow-inner'>
+                            <h4 className='text-xs font-bold text-slate-900 dark:text-slate-50 mb-3 flex items-center space-x-2'>
                               <Clock className='w-3.5 h-3.5 text-[#2563EB]' />
                               <span>【{page.title}】每次切换/访问的具体时间点与时长记录流水</span>
                             </h4>
 
                             <div className='max-h-60 overflow-y-auto rounded-lg border border-slate-100'>
                               <table className='w-full text-left text-[11px] font-mono'>
-                                <thead className='bg-slate-100 text-[#64748B] font-bold sticky top-0 z-10'>
+                                <thead className='bg-slate-100 text-[#64748B] dark:text-slate-400 font-bold sticky top-0 z-10'>
                                   <tr>
                                     <th className='p-2 w-12 text-center'>#</th>
                                     <th className='p-2'>具体切换时刻</th>
@@ -240,8 +244,11 @@ export default function SiteDetailTab({
                                   {sortedSessions.map((sess, sIdx) => {
                                     const isSessionActive = sess.activeTimeMs > 0
                                     return (
-                                      <tr key={sIdx} className='hover:bg-slate-50'>
-                                        <td className='p-2 text-center text-slate-400 font-bold'>
+                                      <tr
+                                        key={sIdx}
+                                        className=' hover:bg-slate-50 dark:hover:bg-slate-800'
+                                      >
+                                        <td className='p-2 text-center text-slate-400 dark:text-slate-500 font-bold'>
                                           {sortedSessions.length - sIdx}
                                         </td>
                                         <td className='p-2 font-bold text-slate-800'>
@@ -250,7 +257,7 @@ export default function SiteDetailTab({
                                         <td className='p-2 font-bold text-[#2563EB]'>
                                           {formatMs(sess.activeTimeMs)}
                                         </td>
-                                        <td className='p-2 text-[#64748B] font-medium'>
+                                        <td className='p-2 text-[#64748B] dark:text-slate-400 font-medium'>
                                           {formatMs(sess.openTimeMs)}
                                         </td>
                                         <td className='p-2'>
@@ -259,7 +266,7 @@ export default function SiteDetailTab({
                                               前台聚焦活跃
                                             </span>
                                           ) : (
-                                            <span className='px-2 py-0.5 bg-slate-100 text-[#64748B] border border-slate-200 rounded-md font-sans text-[10px] font-medium'>
+                                            <span className='px-2 py-0.5 bg-slate-100 dark:bg-slate-700 text-[#64748B] dark:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-md font-sans text-[10px] font-medium'>
                                               后台驻留/空闲
                                             </span>
                                           )}

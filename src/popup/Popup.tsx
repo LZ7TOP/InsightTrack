@@ -164,9 +164,9 @@ export default function Popup() {
   const displayOpenMs = isCurrentValid ? currentDomainOpenMs : todayOpenMs
 
   return (
-    <div className='p-4 bg-[#F0F2F8] text-slate-800 flex flex-col justify-between h-full'>
+    <div className='p-4 bg-[#F0F2F8] dark:bg-slate-950 text-slate-800 dark:text-slate-200 flex flex-col justify-between h-full'>
       {/* Header */}
-      <div className='flex items-center justify-between border-b border-slate-200/80 pb-3'>
+      <div className='flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700 pb-3'>
         <div className='flex items-center space-x-2.5'>
           <img
             src='/logo.svg'
@@ -174,15 +174,17 @@ export default function Popup() {
             className='w-8 h-8 object-contain drop-shadow-sm'
           />
           <div>
-            <h1 className='font-bold text-sm tracking-tight text-slate-900'>InsightTrack</h1>
-            <span className='text-[11px] text-[#64748B]'>今日浏览分析</span>
+            <h1 className='font-bold text-sm tracking-tight text-slate-900 dark:text-slate-50'>
+              InsightTrack
+            </h1>
+            <span className='text-[11px] text-[#64748B] dark:text-slate-400'>今日浏览分析</span>
           </div>
         </div>
 
         <div className='flex items-center space-x-1'>
           <button
             onClick={handleRefresh}
-            className='p-1.5 hover:bg-white rounded-lg text-[#64748B] hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200'
+            className='p-1.5 hover:bg-white rounded-lg text-[#64748B] dark:text-slate-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200'
             title='刷新最新数据'
           >
             <RotateCw
@@ -191,7 +193,7 @@ export default function Popup() {
           </button>
           <button
             onClick={openDashboard}
-            className='p-1.5 hover:bg-white rounded-lg text-[#64748B] hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200'
+            className='p-1.5 hover:bg-white rounded-lg text-[#64748B] dark:text-slate-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200'
             title='打开完整仪表盘'
           >
             <span>大屏</span>
@@ -202,22 +204,22 @@ export default function Popup() {
 
       {/* Overview Cards (默认展示当前网页/本站的活跃时间与驻留时间) */}
       <div className='grid grid-cols-2 gap-2.5 my-3'>
-        <div className='bg-white p-3 rounded-2xl border border-slate-200 shadow-sm'>
+        <div className='bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm'>
           <div className='flex items-center space-x-1.5 text-[#2563EB] text-xs font-semibold mb-1'>
             <Activity className='w-3.5 h-3.5' />
             <span>{isCurrentValid ? '本站活跃时间' : '全局活跃时间'}</span>
           </div>
-          <div className='text-base font-bold text-slate-900 tracking-tight'>
+          <div className='text-base font-bold text-slate-900 dark:text-slate-50 tracking-tight'>
             {formatDurationMs(displayActiveMs)}
           </div>
         </div>
 
-        <div className='bg-white p-3 rounded-2xl border border-slate-200 shadow-sm'>
-          <div className='flex items-center space-x-1.5 text-[#64748B] text-xs font-semibold mb-1'>
+        <div className='bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm'>
+          <div className='flex items-center space-x-1.5 text-[#64748B] dark:text-slate-400 text-xs font-semibold mb-1'>
             <Eye className='w-3.5 h-3.5' />
             <span>{isCurrentValid ? '本站驻留时间' : '全局驻留时间'}</span>
           </div>
-          <div className='text-base font-bold text-slate-700 tracking-tight'>
+          <div className='text-base font-bold text-slate-700 dark:text-slate-300 tracking-tight'>
             {formatDurationMs(displayOpenMs)}
           </div>
         </div>
@@ -225,12 +227,14 @@ export default function Popup() {
 
       {/* Current Site Status */}
       {currentDomain && (
-        <div className='bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between my-1'>
+        <div className='bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between my-1'>
           <div className='truncate max-w-[190px]'>
-            <span className='text-[10px] font-semibold uppercase tracking-wider text-[#64748B] block'>
+            <span className='text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400 block'>
               当前域名
             </span>
-            <span className='text-xs font-bold text-slate-800 truncate block'>{currentDomain}</span>
+            <span className='text-xs font-bold text-slate-800 dark:text-slate-200 truncate block'>
+              {currentDomain}
+            </span>
           </div>
           <button
             onClick={toggleBlacklist}
@@ -257,9 +261,11 @@ export default function Popup() {
 
       {/* Top Websites */}
       <div className='mt-2'>
-        <h3 className='text-xs font-bold text-[#64748B] mb-2'>今日最常访问</h3>
+        <h3 className='text-xs font-bold text-[#64748B] dark:text-slate-400 mb-2'>今日最常访问</h3>
         {!topDomains || topDomains.length === 0 ? (
-          <div className='text-center py-4 text-xs text-[#64748B]'>暂无访问记录</div>
+          <div className='text-center py-4 text-xs text-[#64748B] dark:text-slate-400'>
+            暂无访问记录
+          </div>
         ) : (
           <div className='space-y-2'>
             {topDomains.map((item) => {
@@ -272,7 +278,7 @@ export default function Popup() {
               return (
                 <div
                   key={item.domain}
-                  className='bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm text-xs flex items-center space-x-2.5'
+                  className='bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm text-xs flex items-center space-x-2.5'
                 >
                   {/* 最左侧：单独列图标 */}
                   <FaviconImg
@@ -285,21 +291,21 @@ export default function Popup() {
                     <div className='flex justify-between items-center'>
                       <div className='flex items-center space-x-1 truncate max-w-[190px]'>
                         <span
-                          className='font-semibold text-slate-800 truncate'
+                          className='font-semibold text-slate-800 dark:text-slate-200 truncate'
                           title={displayTitle}
                         >
                           {displayTitle}
                         </span>
-                        <span className='text-[#64748B] font-mono text-[11px] truncate'>
+                        <span className='text-[#64748B] dark:text-slate-400 font-mono text-[11px] truncate'>
                           ({item.domain})
                         </span>
                       </div>
-                      <span className='text-[#64748B] font-mono text-[11px] font-bold shrink-0 ml-2'>
+                      <span className='text-[#64748B] dark:text-slate-400 font-mono text-[11px] font-bold shrink-0 ml-2'>
                         {formatDurationMs(item.activeTimeMs)}
                       </span>
                     </div>
 
-                    <div className='w-full bg-slate-100 h-1.5 rounded-full overflow-hidden'>
+                    <div className='w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden'>
                       <div
                         className='bg-[#2563EB] h-full rounded-full transition-all duration-300'
                         style={{ width: `${percent}%` }}
@@ -314,19 +320,19 @@ export default function Popup() {
       </div>
 
       {/* Footer Button & Brand Link */}
-      <div className='mt-3 pt-2.5 border-t border-slate-200 flex flex-col items-center space-y-2'>
+      <div className='mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-700 flex flex-col items-center space-y-2'>
         <button
           onClick={openDashboard}
           className='w-full py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 transition-all flex items-center justify-center space-x-1.5'
         >
-          <span>查看完整图表与历史数据对比</span>
+          <span className='whitespace-nowrap'>查看完整图表与历史数据对比</span>
         </button>
 
         <a
           href='https://github.com/LZ7TOP'
           target='_blank'
           rel='noreferrer'
-          className='inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 hover:text-[#2563EB] transition-colors'
+          className='inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-[#2563EB] transition-colors'
           title='访问 LZ7工作室 GitHub 主页 (https://github.com/LZ7TOP)'
         >
           <img src='/logo_black.png' alt='LZ7工作室' className='w-3.5 h-3.5 object-contain' />

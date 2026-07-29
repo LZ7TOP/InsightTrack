@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InsightTrack v1.1.0 优化版 - 本地测试指南</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 2rem; background: #f8f9fa; color: #1a1a2e; line-height: 1.7; }
+  h1 { border-bottom: 3px solid #2563eb; padding-bottom: 0.5rem; }
+  h2 { color: #2563eb; margin-top: 2rem; border-left: 4px solid #2563eb; padding-left: 1rem; }
+  h3 { color: #1e40af; margin-top: 1.5rem; }
+  .step { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.5rem; margin: 0.8rem 0; }
+  .step .num { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; background: #2563eb; color: #fff; border-radius: 50%; font-weight: bold; font-size: 14px; margin-right: 0.5rem; }
+  .check { color: #059669; font-weight: bold; }
+  .warn { background: #fff3cd; border-left: 4px solid #f59e0b; padding: 0.8rem 1rem; border-radius: 6px; margin: 1rem 0; }
+  .info { background: #e8f0fe; border-left: 4px solid #2563eb; padding: 0.8rem 1rem; border-radius: 6px; margin: 1rem 0; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  th, td { padding: 0.7rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+  th { background: #f1f5f9; color: #475569; font-weight: 600; }
+  tr:hover { background: #f8fafc; }
+  code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; color: #2563eb; }
+  .phase-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-right: 0.5rem; }
+  .p1 { background: #fee2e2; color: #dc2626; }
+  .p2 { background: #fef3c7; color: #d97706; }
+  .p3 { background: #dbeafe; color: #2563eb; }
+  ul { padding-left: 1.5rem; }
+  li { margin: 0.3rem 0; }
+  hr { border: none; border-top: 1px solid #e2e8f0; margin: 2rem 0; }
+  .commit { font-family: monospace; background: #f1f5f9; padding: 1px 8px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>🧪 InsightTrack v1.1.0 优化版 · 本地测试指南</h1>
+<p>
+  <strong>分支</strong>: <code>feature/critical-fixes-perf-quality</code> &nbsp;|&nbsp;
+  <strong>构建产物</strong>: <code>dist/</code> 目录 &nbsp;|&nbsp;
+  <strong>优化阶段</strong>: Phase 1 + Phase 2 + Phase 3 全部完成
+</p>
+
+<div class="info">
+  <strong>📦 已构建完成</strong> — <code>dist/</code> 目录已包含所有优化后的编译产物，可直接加载到 Chrome / Edge 测试。
+</div>
+
+<hr>
+
+<h2>一、安装扩展</h2>
+
+<div class="step"><span class="num">1</span> 打开 Chrome 浏览器，地址栏输入 <code>chrome://extensions/</code></div>
+<div class="step"><span class="num">2</span> 打开右上角 <strong>「开发者模式」</strong> 开关</div>
+<div class="step"><span class="num">3</span> 点击左上角 <strong>「加载已解压的扩展程序」</strong></div>
+<div class="step"><span class="num">4</span> 选择项目根目录下的 <code>dist/</code> 文件夹</div>
+<div class="step"><span class="num">5</span> 确认扩展列表中出现了 <strong>InsightTrack - 网页时间与注意力统计</strong>（版本 1.1.0）</div>
+
+<div class="warn">
+  ⚠️ 如果之前已安装旧版本，请先移除旧版再加载新的 <code>dist/</code>。
+</div>
+
+<hr>
+
+<h2>二、Phase 1 测试 — 严重问题修复 <span class="phase-badge p1">P0</span></h2>
+<p>提交: <span class="commit">3d1fe22</span></p>
+
+<h3>2.1 IndexedDB 索引查询（性能验证）</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>仪表盘数据加载</td>
+    <td>
+      1. 正常浏览几个网站 5-10 分钟<br>
+      2. 右键扩展图标 → 选项，打开仪表盘<br>
+      3. 切换到「近 30 天」时间范围<br>
+      4. 观察数据加载速度
+    </td>
+    <td>
+      ✅ 概览图表和列表在 <strong>1 秒内</strong>完成渲染<br>
+      ✅ 不会出现白屏/卡死/长时间 loading<br>
+      ✅ 切换时间范围时数据刷新流畅
+    </td>
+  </tr>
+  <tr>
+    <td>站点下钻查询</td>
+    <td>
+      1. 仪表盘 → 点击「单站下钻」<br>
+      2. 通过下拉切换不同网站<br>
+      3. 展开页面明细行查看切页流水
+    </td>
+    <td>
+      ✅ 切换网站时页面数据即时更新<br>
+      ✅ 展开/折叠切页流水不卡顿
+    </td>
+  </tr>
+  <tr>
+    <td>30 天旧数据清理</td>
+    <td>
+      1. 仪表盘 → 偏好设置<br>
+      2. 点击「清理 30 天前记录」<br>
+      3. 确认弹窗中点击「确定清理」
+    </td>
+    <td>
+      ✅ 弹窗正确弹出<br>
+      ✅ 清理后显示成功消息及清理条数<br>
+      ✅ 不会报错或无响应
+    </td>
+  </tr>
+</table>
+
+<h3>2.2 Service Worker 定时器竞态</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>多标签页稳定性</td>
+    <td>
+      1. 打开 <strong>20+ 个标签页</strong>（不同网站）<br>
+      2. 持续浏览 5 分钟以上<br>
+      3. 不时切换标签页<br>
+      4. 在 <code>chrome://extensions/</code> 中点击 Service Worker 链接检查控制台
+    </td>
+    <td>
+      ✅ Service Worker 控制台无报错<br>
+      ✅ 扩展图标 Badge 角标实时更新（如 3m, 15m 等）<br>
+      ✅ 不会出现 Badge 消失或数据不增长的情况
+    </td>
+  </tr>
+  <tr>
+    <td>系统睡眠恢复</td>
+    <td>
+      1. 打开几个标签页，让扩展运行 2 分钟<br>
+      2. 合上笔记本盖子（或手动休眠）等待 30 秒<br>
+      3. 唤醒系统并查看仪表盘
+    </td>
+    <td>
+      ✅ 唤醒后扩展正常工作<br>
+      ✅ Badge 角标恢复显示<br>
+      ✅ 仪表盘数据包含休眠前的时间
+    </td>
+  </tr>
+</table>
+
+<h3>2.3 Badge 缓存（不再每秒查 DB）</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>Badge 角标更新</td>
+    <td>
+      1. 打开一个普通网站（如 baidu.com）<br>
+      2. 确认扩展图标上有角标文字<br>
+      3. 持续在该页面移动鼠标/滚动<br>
+      4. 观察角标变化
+    </td>
+    <td>
+      ✅ 角标随活跃时间增长而变化（如 5s → 10s → ... → 1m → 2m）<br>
+      ✅ 切换到黑名单网站时角标消失<br>
+      ✅ 切回正常网站时角标恢复
+    </td>
+  </tr>
+</table>
+
+<h3>2.4 chrome.runtime.lastError 检查</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>设置保存/读取</td>
+    <td>
+      1. 仪表盘 → 偏好设置<br>
+      2. 频繁切换多个开关（启用空闲检测、显示角标等）<br>
+      3. 关闭仪表盘再重新打开
+    </td>
+    <td>
+      ✅ 切换过程流畅无闪烁<br>
+      ✅ 关闭后重新打开，设置状态保持一致<br>
+      ✅ Service Worker 控制台无 "lastError" 报错
+    </td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>三、Phase 2 测试 — 性能优化 <span class="phase-badge p2">P1</span></h2>
+<p>提交: <span class="commit">08fe49b</span></p>
+
+<h3>3.1 useMemo 图表优化（自动刷新时图表不重建）</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>自动刷新稳定性</td>
+    <td>
+      1. 仪表盘 → 偏好设置<br>
+      2. 开启「自动刷新」，设频率为「每 3 秒」<br>
+      3. 回到概览页面，观察 30 秒
+    </td>
+    <td>
+      ✅ 图表自动刷新时 <strong>不闪烁、不重新构建动画</strong><br>
+      ✅ KPI 数字平滑更新<br>
+      ✅ 没有内存持续增长（通过 Chrome 任务管理器查看）
+    </td>
+  </tr>
+  <tr>
+    <td>多次切换 Tab</td>
+    <td>
+      1. 在概览→网站明细→单站下钻→跨段比对之间反复切换<br>
+      2. 切换回概览页
+    </td>
+    <td>
+      ✅ 每次切换 Tab 后图表快速渲染<br>
+      ✅ 图表数据与当前时间范围一致<br>
+      ✅ 不会出现 "Cannot read property of undefined" 报错
+    </td>
+  </tr>
+</table>
+
+<h3>3.2 CompareTab O(n) 算法</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>跨段比对性能</td>
+    <td>
+      1. 仪表盘 → 「跨段比对」Tab<br>
+      2. 时间范围选择「近 30 天」<br>
+      3. 下拉切换不同网站<br>
+      4. 观察每日柱状图渲染速度
+    </td>
+    <td>
+      ✅ 30 天数据下柱状图 <strong>200ms 内</strong>渲染完成<br>
+      ✅ 切换对比网站时无卡顿
+    </td>
+  </tr>
+</table>
+
+<h3>3.3 Google Fonts 离线化</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>离线加载</td>
+    <td>
+      1. 断开网络连接<br>
+      2. 打开浏览器，点击扩展图标<br>
+      3. 进入仪表盘
+    </td>
+    <td>
+      ✅ Popup 弹窗正常显示<br>
+      ✅ 仪表盘正常显示<br>
+      ✅ 文字使用系统默认字体渲染（清晰可读）<br>
+      ✅ 控制台无字体加载失败错误
+    </td>
+  </tr>
+</table>
+
+<h3>3.4 Settings 写入防抖</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>快速切换设置</td>
+    <td>
+      1. 仪表盘 → 偏好设置<br>
+      2. 在 1 秒内连续点击多个开关（启用空闲检测 → 显示角标 → 自动刷新等）<br>
+      3. 等待 1 秒后查看「设置已自动保存」提示
+    </td>
+    <td>
+      ✅ 快速点击期间不出现多个重复提示<br>
+      ✅ 最后一次操作后 <strong>~300ms</strong> 出现一次保存提示<br>
+      ✅ 所有设置状态都被正确保存
+    </td>
+  </tr>
+</table>
+
+<h3>3.5 Click-Outside 优化</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>下拉菜单开关</td>
+    <td>
+      1. 仪表盘 → 打开日期选择器下拉<br>
+      2. 点击外部区域关闭<br>
+      3. 单站下钻 → 打开网站切换下拉<br>
+      4. 点击外部区域关闭
+    </td>
+    <td>
+      ✅ 下拉打开/关闭正常<br>
+      ✅ 点击下拉外部正确关闭<br>
+      ✅ 不会残留未关闭的下拉框<br>
+      ✅ 浏览器 DevTools Performance 录制中 mousedown 事件数减少
+    </td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>四、Phase 3 测试 — 代码质量 <span class="phase-badge p3">P1</span></h2>
+<p>提交: <span class="commit">374cf43</span></p>
+
+<h3>4.1 共享格式化函数</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>Popup 和仪表盘时间格式一致</td>
+    <td>
+      1. 浏览一个网站 3 分钟<br>
+      2. 打开 Popup 弹窗，记录显示的时间格式<br>
+      3. 打开仪表盘概览页，对比同一网站的时间格式
+    </td>
+    <td>
+      ✅ Popup 和仪表盘时间显示格式完全一致<br>
+      ✅ 如 "3分0秒" 而不是 "3分"<br>
+      ✅ 大小时显示如 "1小时 30分"
+    </td>
+  </tr>
+</table>
+
+<h3>4.2 TypeScript 类型安全</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>网站标题显示</td>
+    <td>
+      1. 浏览一个有标题的网站（如 github.com）<br>
+      2. 打开 Popup → 查看「今日最常访问」列表<br>
+      3. 仪表盘概览 → 查看网站使用明细列表<br>
+      4. 仪表盘 → 网站明细 → 查看列表
+    </td>
+    <td>
+      ✅ Popup 中网站显示真实标题（如 "GitHub"）而非域名<br>
+      ✅ 仪表盘各页面网站标题一致<br>
+      ✅ 无 "undefined" 或空白标题
+    </td>
+  </tr>
+  <tr>
+    <td>SortKey 类型排序</td>
+    <td>
+      1. 仪表盘 → 网站明细<br>
+      2. 通过下拉切换不同排序方式（活跃时间/驻留时间/访问次数/专注率）
+    </td>
+    <td>
+      ✅ 四种排序方式均正常工作<br>
+      ✅ 排序切换即时生效<br>
+      ✅ 下拉选项显示正确
+    </td>
+  </tr>
+</table>
+
+<h3>4.3 CSS 设计 Token</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>颜色一致性</td>
+    <td>
+      1. 浏览仪表盘各页面<br>
+      2. 观察按钮、图表、标签等颜色
+    </td>
+    <td>
+      ✅ 主色蓝色统一为 <code>#2563EB</code> 色系<br>
+      ✅ 整体视觉无突兀色块
+    </td>
+  </tr>
+  <tr>
+    <td>Firefox 滚动条</td>
+    <td>
+      1. （条件具备时）用 Firefox 加载扩展<br>
+      2. 查看有滚动条的页面
+    </td>
+    <td>
+      ✅ 滚动条细窄美观（thin 样式）<br>
+      ✅ 滑块颜色为 #cbd5e1
+    </td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>五、回归测试 — 原有功能完整性</h2>
+<p>确保以下原有核心功能未被破坏：</p>
+
+<table>
+  <tr><th>功能</th><th>测试步骤</th></tr>
+  <tr>
+    <td>Popup 弹窗</td>
+    <td>点击扩展图标 → 确认显示今日浏览分析、当前域名状态、最常访问列表、打开仪表盘按钮</td>
+  </tr>
+  <tr>
+    <td>概览分析</td>
+    <td>确认 KPI 卡片（活跃/驻留/专注率）、活跃时间对比图、驻留时间对比图、网站明细列表、24h 分布图、排行榜正常展示</td>
+  </tr>
+  <tr>
+    <td>网站明细</td>
+    <td>确认列表搜索、排序、点击「深潜」跳转到单站下钻正常</td>
+  </tr>
+  <tr>
+    <td>单站下钻</td>
+    <td>确认 Header 显示网站图标和名称、指标卡片数据正确、页面明细列表展开/折叠正常</td>
+  </tr>
+  <tr>
+    <td>跨段比对</td>
+    <td>确认网站切换、每日对比柱状图、日均/最高/专注率指标正常</td>
+  </tr>
+  <tr>
+    <td>项目介绍</td>
+    <td>确认显示项目 Logo、特性介绍、技术栈表格</td>
+  </tr>
+  <tr>
+    <td>偏好设置</td>
+    <td>确认所有开关/下拉/输入正常、黑名单添加/移除/导入预设正常、数据导出 JSON/导入/清理正常</td>
+  </tr>
+  <tr>
+    <td>侧边栏</td>
+    <td>确认折叠/展开、Tab 切换、底部 LZ7 工作室链接正常</td>
+  </tr>
+  <tr>
+    <td>日期选择器</td>
+    <td>确认今日/近7天/近30天/自定义区间切换正常、数据随之更新</td>
+  </tr>
+  <tr>
+    <td>时间追踪</td>
+    <td>浏览 5 分钟，确认 Popup 和仪表盘中活跃时间/驻留时间数值合理增长</td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>六、开发者调试检查</h2>
+
+<div class="step"><span class="num">1</span> 打开 <code>chrome://extensions/</code>，找到 InsightTrack，点击 <strong>Service Worker</strong> 链接</div>
+<div class="step"><span class="num">2</span> 检查 Console 面板 — 应无红色报错（允许有打开页面时的 info 级别日志）</div>
+<div class="step"><span class="num">3</span> 右键扩展图标 → <strong>审查弹出内容</strong>，检查 Popup 控制台是否无报错</div>
+<div class="step"><span class="num">4</span> 仪表盘页面右键 → 检查 → Console 面板无红色报错</div>
+<div class="step"><span class="num">5</span> 打开 Chrome DevTools → Performance 标签 → 录制 10 秒仪表盘操作 → 确认无长任务（>50ms）阻塞主线程</div>
+
+<hr>
+
+<h2>七、测试结果记录表</h2>
+
+<table>
+  <tr><th>测试项</th><th>状态</th><th>备注</th></tr>
+  <tr><td>扩展安装成功</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>Popup 弹窗正常显示</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>仪表盘概览加载</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>Badge 角标实时更新</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>多标签页无报错 (20+ tabs)</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>自动刷新图表不闪烁</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>CompareTab 30 天数据流畅</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>离线状态正常渲染</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>Settings 快速切换防抖</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>Popup/仪表盘时间格式一致</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>网站标题显示正确</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>下拉菜单开关正常</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>数据导出/导入/清理正常</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>黑名单功能正常</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>Service Worker 控制台无报错</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>所有 Tab 页面完整渲染</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+</table>
+
+<hr>
+<p style="text-align:center; color:#94a3b8; font-size:13px;">
+  分支: <code>feature/critical-fixes-perf-quality</code> | 构建时间: 2026-07-29 | 目标版本: v1.2.0
+</p>
+
+</body>
+</html>

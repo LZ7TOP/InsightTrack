@@ -32,7 +32,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback
       return (
-        <div className='flex flex-col items-center justify-center min-h-[400px] bg-white border border-red-200 rounded-2xl p-8 text-center space-y-4'>
+        <div className='flex flex-col items-center justify-center min-h-[400px] bg-white dark:bg-slate-900 border border-red-200 rounded-2xl p-8 text-center space-y-4'>
           <div className='w-14 h-14 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center'>
             <svg
               width='24'
@@ -50,8 +50,8 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
             </svg>
           </div>
           <div>
-            <h3 className='text-base font-bold text-slate-900'>页面渲染异常</h3>
-            <p className='text-xs text-slate-500 mt-1 max-w-md'>
+            <h3 className='text-base font-bold text-slate-900 dark:text-slate-50'>页面渲染异常</h3>
+            <p className='text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md'>
               {this.state.error?.message || '未知错误'}
             </p>
           </div>

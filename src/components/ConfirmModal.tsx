@@ -38,15 +38,15 @@ export default function ConfirmModal({
 
   return (
     <div
-      className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200 select-none'
+      className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 select-none'
       role='dialog'
       aria-modal='true'
       aria-labelledby='confirm-modal-title'
     >
-      <div className='bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl max-w-md w-full animate-in zoom-in-95 duration-200 relative'>
+      <div className='bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-2xl max-w-md w-full animate-in zoom-in-95 duration-200 relative'>
         <button
           onClick={onCancel}
-          className='absolute right-4 top-4 text-slate-400 hover:text-slate-600 p-1 rounded-xl transition-colors'
+          className='absolute right-4 top-4 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 p-1 rounded-xl transition-colors'
         >
           <X className='w-4 h-4' />
         </button>
@@ -69,18 +69,20 @@ export default function ConfirmModal({
           </div>
 
           <div className='flex-1 pt-0.5'>
-            <h3 className='text-base font-bold text-slate-900 tracking-tight'>{title}</h3>
-            <p className='text-xs font-medium text-[#64748B] mt-1.5 leading-relaxed break-all'>
+            <h3 className='text-base font-bold text-slate-900 dark:text-slate-50 tracking-tight'>
+              {title}
+            </h3>
+            <p className='text-xs font-medium text-[#64748B] dark:text-slate-400 mt-1.5 leading-relaxed break-all'>
               {message}
             </p>
           </div>
         </div>
 
-        <div className='flex items-center justify-end space-x-3 mt-6 pt-4 border-t border-slate-100'>
+        <div className='flex items-center justify-end space-x-3 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800'>
           {cancelText && (
             <button
               onClick={onCancel}
-              className='px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all'
+              className='px-4 py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-all'
             >
               {cancelText}
             </button>
