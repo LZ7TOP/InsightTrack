@@ -39,6 +39,7 @@ export default [
         React: 'readonly',
         requestAnimationFrame: 'readonly',
         cancelAnimationFrame: 'readonly',
+        IDBKeyRange: 'readonly',
         __dirname: 'readonly',
         process: 'readonly',
       },

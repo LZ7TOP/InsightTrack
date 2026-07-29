@@ -1,11 +1,4 @@
-import {
-  recordVisitTime,
-  getSettings,
-  isBlacklisted,
-  cleanDomain,
-  getLocalDateStr,
-  getVisitLogsByDateRange,
-} from '../storage/db'
+import { recordVisitTime, getSettings, isBlacklisted, cleanDomain } from '../storage/db'
 
 interface TrackingState {
   windowFocused: boolean
@@ -20,6 +13,8 @@ let state: TrackingState = {
   lastFlushTime: Date.now(),
   lastUserActivityTime: Date.now(),
 }
+
+const domainActiveCache = new Map<string, number>()
 
 // 刷新并保存从 lastFlushTime 到当前时间点所有打开标签页的驻留与活跃时长
 async function flushCurrentTime() {
@@ -69,6 +64,11 @@ async function flushCurrentTime() {
       const activeMs = isThisActiveTab && isUserActive ? elapsedMs : 0
 
       await recordVisitTime(tab.url, tab.title || domain, openMs, activeMs)
+
+      if (isThisActiveTab && activeMs > 0) {
+        const cached = domainActiveCache.get(domain) || 0
+        domainActiveCache.set(domain, cached + activeMs)
+      }
     }
   } catch (err) {
     console.error('Error in flushCurrentTime:', err)
@@ -84,11 +84,9 @@ async function updateBadge() {
       return
     }
 
-    // 优先获取主浏览器窗口中的活跃标签页
     let tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
     let tab = tabs && tabs[0]
 
-    // 如果所在标签页是插件自身的页面或浏览器内置不可追踪页面，则查找常规浏览器窗口的激活标签页
     if (
       !tab ||
       !tab.url ||
@@ -121,28 +119,20 @@ async function updateBadge() {
       return
     }
 
-    const todayStr = getLocalDateStr()
-    const logs = await getVisitLogsByDateRange(todayStr, todayStr)
-    const domainLogs = logs.filter((l) => cleanDomain(l.domain) === domain)
-
-    let activeMs = domainLogs.reduce((acc, cur) => acc + cur.activeTimeMs, 0)
+    const activeMs = domainActiveCache.get(domain) || 0
 
     const totalSec = Math.floor(activeMs / 1000)
 
     let text = ''
     if (totalSec <= 0) {
-      // 0 秒或未产生活跃时长时，无需展示角标
       text = ''
     } else if (totalSec < 60) {
-      // 1-59 秒
       text = `${totalSec}s`
     } else {
       const mins = Math.floor(totalSec / 60)
       if (mins < 60) {
-        // 60秒之后显示 X分 (e.g. 1m, 2m...)
         text = `${mins}m`
       } else {
-        // 60分后显示不变，一直60分
         text = '60m'
       }
     }
@@ -158,10 +148,17 @@ async function updateBadge() {
 }
 
 // 每秒刷新时间并实时更新右上角 Badge 图标文字
-setInterval(async () => {
-  await flushCurrentTime()
-  await updateBadge()
-}, 1000)
+// 使用 setTimeout 链避免竞态条件（上一次未完成时不会触发下一次）
+let flushTimer: ReturnType<typeof setTimeout> | null = null
+function scheduleNextFlush() {
+  if (flushTimer) clearTimeout(flushTimer)
+  flushTimer = setTimeout(async () => {
+    await flushCurrentTime()
+    await updateBadge()
+    scheduleNextFlush()
+  }, 1000)
+}
+scheduleNextFlush()
 
 // 保底 Alarm（防休眠唤醒）
 chrome.alarms.create('FLUSH_ALARM', { periodInMinutes: 1 })
@@ -201,9 +198,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'USER_ACTIVITY') {
     state.userActiveInContent = true
     state.lastUserActivityTime = Date.now()
-    sendResponse({ status: 'ok' })
+    return false
   } else if (message.type === 'FLUSH_NOW') {
-    // 强制立即刷新内存中的未落盘时间，确保 Popup / Dashboard 获取 100% 实时数据
     flushCurrentTime().then(() => {
       updateBadge()
       sendResponse({ status: 'flushed' })
@@ -214,8 +210,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       windowFocused: state.windowFocused,
       userActive: state.userActiveInContent,
     })
+    return false
   }
-  return true
+  return false
 })
 
 // 结合 chrome.idle API 监听系统空闲状态

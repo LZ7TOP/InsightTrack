@@ -92,8 +92,11 @@ export async function recordVisitTime(
   const hour = now.getHours()
 
   const db = await getDB()
-  const logsOnDate = await db.getAllFromIndex('visit_logs', 'by-date', dateStr)
-  const existingRecord = logsOnDate.find((item) => item.url === url && item.hour === hour)
+  const logsOnDateForDomain = await db.getAllFromIndex('visit_logs', 'by-date-domain', [
+    dateStr,
+    domain,
+  ])
+  const existingRecord = logsOnDateForDomain.find((item) => item.url === url && item.hour === hour)
 
   if (existingRecord) {
     existingRecord.openTimeMs += openDurationMs
@@ -118,22 +121,21 @@ export async function recordVisitTime(
   }
 }
 
-// 获取某个时间范围内的所有记录
+// 获取某个时间范围内的所有记录（使用 by-date 索引做范围查询）
 export async function getVisitLogsByDateRange(
   startDate: string,
   endDate: string,
 ): Promise<PageVisitRecord[]> {
   const db = await getDB()
-  const allLogs = await db.getAll('visit_logs')
-  return allLogs.filter((log) => log.date >= startDate && log.date <= endDate)
+  const range = IDBKeyRange.bound(startDate, endDate)
+  return await db.getAllFromIndex('visit_logs', 'by-date', range)
 }
 
-// 获取特定域名的所有历史记录
+// 获取特定域名的所有历史记录（使用 by-domain 索引）
 export async function getLogsByDomain(domain: string): Promise<PageVisitRecord[]> {
   const db = await getDB()
   const cleaned = cleanDomain(domain)
-  const allLogs = await db.getAll('visit_logs')
-  return allLogs.filter((log) => cleanDomain(log.domain) === cleaned)
+  return await db.getAllFromIndex('visit_logs', 'by-domain', cleaned)
 }
 
 // 清空所有记录
@@ -149,8 +151,8 @@ export async function clearLogsOlderThan(days: number): Promise<number> {
   const cutoffStr = getLocalDateStr(cutoff)
 
   const db = await getDB()
-  const allLogs = await db.getAll('visit_logs')
-  const oldLogs = allLogs.filter((log) => log.date < cutoffStr)
+  const range = IDBKeyRange.upperBound(cutoffStr, true)
+  const oldLogs = await db.getAllFromIndex('visit_logs', 'by-date', range)
 
   const tx = db.transaction('visit_logs', 'readwrite')
   for (const log of oldLogs) {
@@ -169,8 +171,17 @@ export async function importVisitLogs(importedLogs: PageVisitRecord[]): Promise<
   let count = 0
   for (const log of importedLogs) {
     if (log.domain && log.date && log.url) {
-      delete log.id // 让 DB 自动生成递增主键
-      await tx.store.add(log)
+      const record: PageVisitRecord = {
+        domain: log.domain,
+        url: log.url,
+        title: log.title,
+        date: log.date,
+        hour: log.hour,
+        openTimeMs: log.openTimeMs,
+        activeTimeMs: log.activeTimeMs,
+        timestamp: log.timestamp,
+      }
+      await tx.store.add(record)
       count++
     }
   }
@@ -195,14 +206,24 @@ const DEFAULT_SETTINGS: AppSettings = {
 export async function getSettings(): Promise<AppSettings> {
   return new Promise((resolve) => {
     chrome.storage.local.get(['settings'], (result) => {
+      if (chrome.runtime.lastError) {
+        console.error('Failed to get settings:', chrome.runtime.lastError.message)
+        resolve(DEFAULT_SETTINGS)
+        return
+      }
       resolve({ ...DEFAULT_SETTINGS, ...(result.settings || {}) })
     })
   })
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     chrome.storage.local.set({ settings }, () => {
+      if (chrome.runtime.lastError) {
+        console.error('Failed to save settings:', chrome.runtime.lastError.message)
+        reject(new Error(chrome.runtime.lastError.message))
+        return
+      }
       resolve()
     })
   })
