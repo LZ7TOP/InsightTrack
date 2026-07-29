@@ -13,9 +13,9 @@ import {
 
 export default function AboutTab() {
   return (
-    <div className='space-y-6 animate-in fade-in duration-200 select-none text-slate-800 dark:text-slate-200 pb-4'>
+    <div className='space-y-6 animate-in fade-in duration-200 select-none text-slate-800 dark:text-gray-200 pb-4'>
       {/* 顶部 Header 品牌卡片 (参照 README 简约纯净设计) */}
-      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6'>
+      <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6'>
         <div className='flex items-center space-x-5'>
           <img
             src='/logo.svg'
@@ -24,17 +24,17 @@ export default function AboutTab() {
           />
           <div>
             <div className='flex items-center space-x-3'>
-              <h1 className='text-2xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight'>
+              <h1 className='text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight'>
                 InsightTrack
               </h1>
               <span className='px-2.5 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200 rounded-full text-xs font-bold'>
-                v1.1.0
+                v1.1.1
               </span>
-              <span className='px-2.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-600 rounded-full text-xs font-bold'>
+              <span className='px-2.5 py-0.5 bg-slate-100 dark:bg-neutral-900 text-slate-600 rounded-full text-xs font-bold'>
                 Manifest V3
               </span>
             </div>
-            <p className='text-xs font-semibold text-slate-500 dark: text-slate-400 dark:text-slate-500  mt-1.5'>
+            <p className='text-xs font-semibold text-slate-500 dark: text-slate-400 dark:text-gray-500  mt-1.5'>
               精准网页注意力与时间分析浏览器扩展 · 区分页面驻留与实际活跃时间
             </p>
           </div>
@@ -64,14 +64,14 @@ export default function AboutTab() {
               className='w-4 h-4 object-contain rounded-sm invert'
             />
             <span>GitHub 仓库</span>
-            <ExternalLink className='w-3.5 h-3.5  text-slate-400 dark:text-slate-500 ' />
+            <ExternalLink className='w-3.5 h-3.5  text-slate-400 dark:text-gray-500 ' />
           </a>
         </div>
       </div>
 
       {/* ✨ 项目简介与隐私承诺 */}
-      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-3'>
-        <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-base border-b border-slate-100 dark:border-slate-800 pb-3'>
+      <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 shadow-sm space-y-3'>
+        <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-base border-b border-slate-100 dark:border-neutral-900 pb-3'>
           <Sparkles className='w-4 h-4 text-[#2563EB]' />
           <span>项目简介</span>
         </div>
@@ -95,8 +95,8 @@ export default function AboutTab() {
       {/* 🚀 核心特性板块 (卡片阵列) */}
       <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
         {/* 智能双维度时间追踪 */}
-        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm space-y-3'>
-          <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-sm'>
+        <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm space-y-3'>
+          <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm'>
             <Zap className='w-4 h-4 text-[#2563EB]' />
             <span>智能双维度时间追踪</span>
           </div>
@@ -123,8 +123,8 @@ export default function AboutTab() {
         </div>
 
         {/* 全维度数据可视化 */}
-        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm space-y-3'>
-          <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-sm'>
+        <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm space-y-3'>
+          <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm'>
             <BarChart3 className='w-4 h-4 text-indigo-600' />
             <span>全维度可视化仪表盘</span>
           </div>
@@ -151,8 +151,8 @@ export default function AboutTab() {
         </div>
 
         {/* 偏好设置与数据安全 */}
-        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm space-y-3'>
-          <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-sm'>
+        <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm space-y-3'>
+          <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm'>
             <Target className='w-4 h-4 text-emerald-600' />
             <span>偏好设置与数据安全</span>
           </div>
@@ -179,15 +179,84 @@ export default function AboutTab() {
         </div>
       </div>
 
+      {/* 🆕 v1.1.1 新增特性 */}
+      <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+        <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm space-y-3'>
+          <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm'>
+            <Globe className='w-4 h-4 text-[#2563EB]' />
+            <span>交互体验升级</span>
+          </div>
+          <ul className='text-xs text-slate-600 space-y-2 leading-relaxed'>
+            <li className='flex items-start space-x-1.5'>
+              <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
+              <span>
+                <strong>暗色模式</strong>：支持亮色/暗色/跟随系统三种主题无缝切换。
+              </span>
+            </li>
+            <li className='flex items-start space-x-1.5'>
+              <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
+              <span>
+                <strong>键盘快捷键</strong>：R 键刷新数据 / 1-5 键快速切换仪表盘面板。
+              </span>
+            </li>
+            <li className='flex items-start space-x-1.5'>
+              <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
+              <span>
+                <strong>键盘导航</strong>：选择器与弹窗全面支持键盘无障碍访问操作。
+              </span>
+            </li>
+            <li className='flex items-start space-x-1.5'>
+              <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
+              <span>
+                <strong>骨架屏加载态</strong>：数据加载时展示骨架屏过渡，消除白屏等待。
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm space-y-3'>
+          <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm'>
+            <ShieldCheck className='w-4 h-4 text-emerald-600' />
+            <span>数据与稳定性增强</span>
+          </div>
+          <ul className='text-xs text-slate-600 space-y-2 leading-relaxed'>
+            <li className='flex items-start space-x-1.5'>
+              <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
+              <span>
+                <strong>实时自动刷新</strong>：新增 1秒 档位，支持 1s/3s/5s/10s/30s 五级频率。
+              </span>
+            </li>
+            <li className='flex items-start space-x-1.5'>
+              <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
+              <span>
+                <strong>CSV 数据导出</strong>：一键导出 CSV 格式，兼容 Excel / WPS 直接打开。
+              </span>
+            </li>
+            <li className='flex items-start space-x-1.5'>
+              <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
+              <span>
+                <strong>导入数据安全校验</strong>：导入前自动校验数据格式合法性，防止脏数据。
+              </span>
+            </li>
+            <li className='flex items-start space-x-1.5'>
+              <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
+              <span>
+                <strong>错误边界保护</strong>：组件级 ErrorBoundary 防止局部异常导致全局白屏。
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
       {/* 🎨 极致 UI 与组件封装 */}
-      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-4'>
-        <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-base border-b border-slate-100 dark:border-slate-800 pb-3'>
+      <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 shadow-sm space-y-4'>
+        <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-base border-b border-slate-100 dark:border-neutral-900 pb-3'>
           <Layers className='w-4 h-4 text-[#2563EB]' />
           <span>极致 UI 与封装组件</span>
         </div>
         <div className='grid grid-cols-1 md:grid-cols-2 gap-4 text-xs'>
-          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80'>
-            <div className='font-bold text-slate-900 dark:text-slate-50 mb-1'>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl border border-slate-200/80'>
+            <div className='font-bold text-slate-900 dark:text-white mb-1'>
               TooltipText 智能文本提示框
             </div>
             <div className='text-slate-500 leading-relaxed'>
@@ -195,16 +264,16 @@ export default function AboutTab() {
               自动判定文本截断状态，无缝解决表格 overflow 裁剪问题。
             </div>
           </div>
-          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80'>
-            <div className='font-bold text-slate-900 dark:text-slate-50 mb-1'>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl border border-slate-200/80'>
+            <div className='font-bold text-slate-900 dark:text-white mb-1'>
               ConfirmModal 现代毛玻璃弹窗
             </div>
             <div className='text-slate-500 leading-relaxed'>
               全面替代浏览器原生 window.confirm 与 alert 弹窗，提供语义化操作指示与防误触二次校验。
             </div>
           </div>
-          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80'>
-            <div className='font-bold text-slate-900 dark:text-slate-50 mb-1'>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl border border-slate-200/80'>
+            <div className='font-bold text-slate-900 dark:text-white mb-1'>
               FaviconImg 多源 Fallback 图标
             </div>
             <div className='text-slate-500 leading-relaxed'>
@@ -212,8 +281,8 @@ export default function AboutTab() {
               默认兜底图标，保障国内网络加载通畅。
             </div>
           </div>
-          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80'>
-            <div className='font-bold text-slate-900 dark:text-slate-50 mb-1'>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl border border-slate-200/80'>
+            <div className='font-bold text-slate-900 dark:text-white mb-1'>
               DateRangePicker 时间下拉选择器
             </div>
             <div className='text-slate-500 leading-relaxed'>
@@ -225,27 +294,43 @@ export default function AboutTab() {
       </div>
 
       {/* 🛠️ 技术栈与版本表格 */}
-      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-4'>
-        <div className='flex items-center space-x-2 text-slate-900 dark:text-slate-50 font-bold text-base border-b border-slate-100 dark:border-slate-800 pb-3'>
+      <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 shadow-sm space-y-4'>
+        <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-base border-b border-slate-100 dark:border-neutral-900 pb-3'>
           <Code2 className='w-4 h-4 text-[#2563EB]' />
           <span>技术栈与架构规范</span>
         </div>
         <div className='grid grid-cols-2 md:grid-cols-4 gap-4 text-xs'>
-          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center border border-slate-200/60'>
-            <div className=' text-slate-400 dark:text-slate-500  font-semibold mb-1'>扩展规范</div>
-            <div className='font-bold text-slate-800'>Chrome Manifest V3</div>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-gray-500  font-semibold mb-1'>扩展规范</div>
+            <div className='font-bold text-slate-800 dark:text-gray-200'>Chrome Manifest V3</div>
           </div>
-          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center border border-slate-200/60'>
-            <div className=' text-slate-400 dark:text-slate-500  font-semibold mb-1'>前端框架</div>
-            <div className='font-bold text-slate-800'>React 18 + TypeScript</div>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-gray-500  font-semibold mb-1'>前端框架</div>
+            <div className='font-bold text-slate-800 dark:text-gray-200'>React 18 + TypeScript</div>
           </div>
-          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center border border-slate-200/60'>
-            <div className=' text-slate-400 dark:text-slate-500  font-semibold mb-1'>样式系统</div>
-            <div className='font-bold text-slate-800'>TailwindCSS</div>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-gray-500  font-semibold mb-1'>样式系统</div>
+            <div className='font-bold text-slate-800 dark:text-gray-200'>TailwindCSS</div>
           </div>
-          <div className='p-3 bg-slate-50 dark:bg-slate-800 rounded-xl text-center border border-slate-200/60'>
-            <div className=' text-slate-400 dark:text-slate-500  font-semibold mb-1'>图表引擎</div>
-            <div className='font-bold text-slate-800'>Apache ECharts 5</div>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-gray-500  font-semibold mb-1'>图表引擎</div>
+            <div className='font-bold text-slate-800 dark:text-gray-200'>Apache ECharts 5</div>
+          </div>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-gray-500  font-semibold mb-1'>构建工具</div>
+            <div className='font-bold text-slate-800 dark:text-gray-200'>Vite 5</div>
+          </div>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-gray-500  font-semibold mb-1'>图标库</div>
+            <div className='font-bold text-slate-800 dark:text-gray-200'>Lucide React</div>
+          </div>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-gray-500  font-semibold mb-1'>本地存储</div>
+            <div className='font-bold text-slate-800 dark:text-gray-200'>IndexedDB</div>
+          </div>
+          <div className='p-3 bg-slate-50 dark:bg-neutral-950 rounded-xl text-center border border-slate-200/60'>
+            <div className=' text-slate-400 dark:text-gray-500  font-semibold mb-1'>暗色模式</div>
+            <div className='font-bold text-slate-800 dark:text-gray-200'>TailwindCSS dark</div>
           </div>
         </div>
       </div>

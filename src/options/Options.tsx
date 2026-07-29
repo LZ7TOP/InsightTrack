@@ -33,7 +33,7 @@ export default function Options() {
     notifyOnGoalReached: true,
     autoRefresh: true,
     autoRefreshIntervalSeconds: 5,
-    darkMode: false,
+    darkMode: 'system',
   })
 
   const [selectedDomain, setSelectedDomain] = useState<string>('')
@@ -185,16 +185,16 @@ export default function Options() {
   )
 
   return (
-    <div className='flex h-screen bg-[#F0F2F8] dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans overflow-hidden'>
+    <div className='flex h-screen bg-[#F0F2F8] dark:bg-black text-slate-800 dark:text-gray-200 font-sans overflow-hidden'>
       {/* 模块化 Sidebar 组件 */}
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* 右侧主内容区 */}
       <main className='flex-1 overflow-y-auto relative flex flex-col'>
         {/* 固定吸顶 Header & 时间筛选工具栏 */}
-        <header className='sticky top-0 z-30 bg-[#F0F2F8]/95 dark:bg-slate-950/95 backdrop-blur-md px-8 py-5 border-b border-slate-200/60 dark:border-slate-700 flex items-center justify-between shadow-sm shrink-0 mb-6'>
+        <header className='sticky top-0 z-30 bg-[#F0F2F8]/95 dark:bg-black/95 backdrop-blur-md px-8 py-5 border-b border-slate-200/60 dark:border-neutral-800 flex items-center justify-between shadow-sm shrink-0 mb-6'>
           <div>
-            <h2 className='text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight'>
+            <h2 className='text-2xl font-bold text-slate-900 dark:text-white tracking-tight'>
               {activeTab === 'overview' && '概览分析'}
               {activeTab === 'site_list' && '网站明细'}
               {activeTab === 'site_detail' && '单站下钻'}
@@ -202,7 +202,7 @@ export default function Options() {
               {activeTab === 'about' && '项目介绍'}
               {activeTab === 'settings' && '偏好设置'}
             </h2>
-            <p className='text-xs font-semibold text-[#64748B] dark:text-slate-400 mt-1'>
+            <p className='text-xs font-semibold text-[#64748B] dark:text-gray-400 mt-1'>
               InsightTrack · 洞察真实注意力分配 · R 刷新 · 1-5 切换面板
             </p>
           </div>
@@ -217,7 +217,7 @@ export default function Options() {
 
             <button
               onClick={handleRefresh}
-              className='px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl flex items-center space-x-1.5 shadow-sm transition-all'
+              className='px-3.5 py-2 bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-900 border border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-gray-300 font-bold text-xs rounded-xl flex items-center space-x-1.5 shadow-sm transition-all'
               title='强制将后台未落盘的内存时间写盘并刷新'
             >
               <RotateCw

@@ -34,7 +34,9 @@ export default function FaviconImg({ domain, className = 'w-5 h-5' }: FaviconImg
 
   if (failed) {
     return (
-      <div className={`${className} rounded-md bg-slate-100 flex items-center justify-center`}>
+      <div
+        className={`${className} rounded-md bg-slate-100 dark:bg-neutral-800 flex items-center justify-center`}
+      >
         <Globe className='w-3 h-3 text-slate-400' />
       </div>
     )
@@ -45,7 +47,7 @@ export default function FaviconImg({ domain, className = 'w-5 h-5' }: FaviconImg
       src={sources[sourceIndex]}
       alt=''
       onError={handleError}
-      className={`${className} rounded-md object-contain bg-slate-100`}
+      className={`${className} rounded-md object-contain bg-slate-100 dark:bg-neutral-800`}
     />
   )
 }

@@ -40,15 +40,15 @@ export default function SiteListTab({ siteList, onJumpToDetail }: SiteListTabPro
   return (
     <div className='space-y-6'>
       {/* 搜索与排序工具栏 */}
-      <div className='bg-white border border-slate-200 dark:border-slate-700 p-4 rounded-2xl shadow-sm flex items-center justify-between gap-4'>
+      <div className='bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 p-4 rounded-2xl shadow-sm flex items-center justify-between gap-4'>
         <div className='flex-1 relative'>
-          <Search className='w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2' />
+          <Search className='w-4 h-4 text-slate-400 dark:text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2' />
           <input
             type='text'
             placeholder='搜索网站名称或域名 (如: douyin.com)...'
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className='w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#2563EB]'
+            className='w-full bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 rounded-xl pl-10 pr-4 py-2 text-xs font-semibold text-slate-800 dark:text-gray-200 focus:outline-none focus:border-[#2563EB]'
           />
         </div>
         <div className='flex items-center space-x-2'>
@@ -64,76 +64,90 @@ export default function SiteListTab({ siteList, onJumpToDetail }: SiteListTabPro
       </div>
 
       {/* 网站列表表格 */}
-      <div className='bg-white border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm'>
+      <div className='bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm'>
         <div className='flex items-center justify-between mb-4'>
-          <h3 className='text-sm font-bold  text-slate-900 dark:text-slate-50 '>
+          <h3 className='text-sm font-bold  text-slate-900 dark:text-white '>
             完整网站访问明细 (共 {filteredSiteList.length} 个网站)
           </h3>
-          <span className='text-xs text-[#64748B] dark:text-slate-400 font-medium'>
+          <span className='text-xs text-[#64748B] dark:text-gray-400 font-medium'>
             标题与域名超出时，悬停即可弹出查看完整文本
           </span>
         </div>
 
         {filteredSiteList.length === 0 ? (
-          <div className='text-center py-12 text-slate-400 dark:text-slate-500 text-xs font-medium'>
+          <div className='text-center py-12 text-slate-400 dark:text-gray-500 text-xs font-medium'>
             暂无匹配的网站数据
           </div>
         ) : (
-          <div className='overflow-x-auto max-h-[600px] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 relative'>
+          <div className='overflow-x-auto max-h-[600px] overflow-y-auto rounded-xl border border-slate-200 dark:border-neutral-800 relative'>
             <table className='w-full text-left text-xs border-collapse'>
-              <thead className='bg-slate-50 text-[#64748B] dark:text-slate-400 font-bold sticky top-0 z-20 shadow-sm'>
+              <thead className='bg-slate-50 text-[#64748B] dark:text-gray-400 font-bold sticky top-0 z-20 shadow-sm'>
                 <tr>
-                  <th className='p-3.5 sticky left-0 z-30 bg-slate-50 dark:bg-slate-800 min-w-[220px] border-b border-r border-slate-200'>
+                  <th className='p-3.5 sticky left-0 z-30 bg-slate-50 dark:bg-neutral-950 min-w-[220px] border-b border-r border-slate-200 dark:border-neutral-800'>
                     网站图标与名称 (固定列)
                   </th>
-                  <th className='p-3.5 border-b border-slate-200'>网站域名</th>
-                  <th className='p-3.5 border-b border-slate-200'>访问/切换次数</th>
-                  <th className='p-3.5 border-b border-slate-200'>实际活跃时间</th>
-                  <th className='p-3.5 border-b border-slate-200'>总驻留时间</th>
-                  <th className='p-3.5 border-b border-slate-200'>专注率</th>
-                  <th className='p-3.5 border-b border-slate-200 text-center'>快捷操作</th>
+                  <th className='p-3.5 border-b border-slate-200 dark:border-neutral-800'>
+                    网站域名
+                  </th>
+                  <th className='p-3.5 border-b border-slate-200 dark:border-neutral-800'>
+                    访问/切换次数
+                  </th>
+                  <th className='p-3.5 border-b border-slate-200 dark:border-neutral-800'>
+                    实际活跃时间
+                  </th>
+                  <th className='p-3.5 border-b border-slate-200 dark:border-neutral-800'>
+                    总驻留时间
+                  </th>
+                  <th className='p-3.5 border-b border-slate-200 dark:border-neutral-800'>
+                    专注率
+                  </th>
+                  <th className='p-3.5 border-b border-slate-200 dark:border-neutral-800 text-center'>
+                    快捷操作
+                  </th>
                 </tr>
               </thead>
               <tbody className='divide-y divide-slate-100'>
                 {filteredSiteList.map((site) => (
                   <tr
                     key={site.domain}
-                    className='group hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors'
+                    className='group hover:bg-slate-50 dark:hover:bg-neutral-900 transition-colors'
                   >
                     {/* 标题列固定在最左侧 */}
-                    <td className='p-3.5 font-semibold text-slate-800 dark:text-slate-200 sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 border-r border-slate-200 min-w-[220px] shadow-sm'>
+                    <td className='p-3.5 font-semibold text-slate-800 dark:text-gray-200 sticky left-0 z-10 bg-white dark:bg-black group-hover:bg-slate-50 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
                       <div className='flex items-center space-x-3'>
                         <FaviconImg domain={site.domain} />
                         <TooltipText
                           text={site.title}
                           maxWidthClass='max-w-[170px]'
-                          className='font-bold  text-slate-900 dark:text-slate-50 '
+                          className='font-bold  text-slate-900 dark:text-white '
                         />
                       </div>
                     </td>
                     <td className='p-3.5 text-[#64748B]'>
-                      <span className='px-2 py-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-md font-mono text-[11px] inline-block max-w-[200px]'>
+                      <span className='px-2 py-1 bg-slate-100 dark:bg-neutral-900 text-slate-700 dark:text-gray-300 rounded-md font-mono text-[11px] inline-block max-w-[200px]'>
                         <TooltipText text={site.domain} maxWidthClass='max-w-[180px]' asMonospace />
                       </span>
                     </td>
-                    <td className='p-3.5 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap'>
+                    <td className='p-3.5 font-bold text-slate-700 dark:text-gray-300 whitespace-nowrap'>
                       {site.visits} 次 ({site.urlCount} 个页面)
                     </td>
                     <td className='p-3.5 font-bold text-[#2563EB] whitespace-nowrap'>
                       {formatMs(site.activeTimeMs)}
                     </td>
-                    <td className='p-3.5 text-[#64748B] dark:text-slate-400 font-medium whitespace-nowrap'>
+                    <td className='p-3.5 text-[#64748B] dark:text-gray-400 font-medium whitespace-nowrap'>
                       {formatMs(site.openTimeMs)}
                     </td>
                     <td className='p-3.5 whitespace-nowrap'>
                       <div className='flex items-center space-x-2'>
-                        <div className='w-16 bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden'>
+                        <div className='w-16 bg-slate-100 dark:bg-neutral-900 h-2 rounded-full overflow-hidden'>
                           <div
                             className='bg-[#2563EB] h-full rounded-full'
                             style={{ width: `${site.focusRate}%` }}
                           ></div>
                         </div>
-                        <span className='font-bold text-xs text-slate-700'>{site.focusRate}%</span>
+                        <span className='font-bold text-xs text-slate-700 dark:text-gray-300'>
+                          {site.focusRate}%
+                        </span>
                       </div>
                     </td>
                     <td className='p-3.5 text-center whitespace-nowrap'>

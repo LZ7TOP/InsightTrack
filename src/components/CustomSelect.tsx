@@ -96,7 +96,7 @@ export function CustomSelect({
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup='listbox'
-        className='w-full bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-[#2563EB]/50 text-slate-800 dark:text-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-all duration-150 flex items-center justify-between space-x-2 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20'
+        className='w-full bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-900 border border-slate-200 dark:border-neutral-800 hover:border-[#2563EB]/50 text-slate-800 dark:text-gray-200 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-all duration-150 flex items-center justify-between space-x-2 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20'
       >
         <div className='flex items-center space-x-2 truncate'>
           {icon && <span className='text-[#2563EB]'>{icon}</span>}
@@ -112,9 +112,9 @@ export function CustomSelect({
 
       {/* 浮动下拉菜单 Menu */}
       {isOpen && (
-        <div className='absolute right-0 mt-1.5 min-w-[220px] max-w-[320px] w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150'>
+        <div className='absolute right-0 mt-1.5 min-w-[220px] max-w-[320px] w-full bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150'>
           {searchable && (
-            <div className='p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50'>
+            <div className='p-2 border-b border-slate-100 dark:border-neutral-900 bg-slate-50/50 dark:bg-neutral-950/50'>
               <div className='relative'>
                 <Search className='w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2' />
                 <input
@@ -122,7 +122,7 @@ export function CustomSelect({
                   placeholder='搜索选项...'
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className='w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#2563EB]'
+                  className='w-full bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-gray-200 focus:outline-none focus:border-[#2563EB]'
                   autoFocus
                 />
               </div>
@@ -131,7 +131,7 @@ export function CustomSelect({
 
           <div className='max-h-60 overflow-y-auto p-1.5 space-y-0.5'>
             {filteredOptions.length === 0 ? (
-              <div className='text-center py-4 text-xs text-slate-400 dark:text-slate-500'>
+              <div className='text-center py-4 text-xs text-slate-400 dark:text-gray-500'>
                 无匹配结果
               </div>
             ) : (
@@ -150,17 +150,17 @@ export function CustomSelect({
                     }}
                     className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${
                       isSelected
-                        ? 'bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-900/30 dark:text-blue-400'
+                        ? 'bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-900/50 dark:text-blue-300'
                         : isFocused
-                          ? 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          ? 'bg-slate-100 dark:bg-neutral-900 text-slate-700 dark:text-gray-200'
+                          : 'text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-neutral-800'
                     }`}
                   >
                     <div className='flex items-center space-x-2 truncate'>
                       {option.icon && <span>{option.icon}</span>}
                       <span className='truncate'>{option.label}</span>
                       {option.subLabel && (
-                        <span className='text-[10px] text-slate-400 dark:text-slate-500 font-normal'>
+                        <span className='text-[10px] text-slate-400 dark:text-gray-500 font-normal'>
                           ({option.subLabel})
                         </span>
                       )}

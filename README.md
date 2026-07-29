@@ -8,6 +8,7 @@
 
 区分「页面驻留时间」与「实际活跃时间」，通过多维可视化图表洞察真实浏览习惯
 
+[![Version](https://img.shields.io/badge/Version-v1.1.1-2563EB)](https://github.com/LZ7TOP/InsightTrack)
 [![Official Site](https://img.shields.io/badge/Official%20Site-insighttrack.lz7.com.cn-00C853?logo=googlechrome&logoColor=white)](https://insighttrack.lz7.com.cn)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/)
@@ -70,9 +71,22 @@
 
 - **自定义无操作空闲检测**：灵活选择开启/关闭及超时阈值。
 - **注意力目标与健康提醒开关**：选择开启/关闭每日活跃上限目标（2h/4h/6h/8h）与桌面防沉迷通知。
-- **实时自动刷新设置**：支持开启/关闭视图自动刷新，并可自由设定刷新频率（3s / 5s / 10s / 30s）。
+- **实时自动刷新设置**：支持开启/关闭视图自动刷新，并可自由设定刷新频率（1s / 3s / 5s / 10s / 30s）。
 - **隐私黑名单管理**：一键快捷导入开发环境预设（`localhost`、`127.0.0.1`），支持通配符排除敏感站点。
 - **数据全量备份与清理**：JSON 格式一键导出备份 / 导入恢复，支持 30 天旧日志清理与全量清空。
+
+---
+
+## 🆕 v1.1.1 新增特性
+
+- **暗色模式**：支持亮色 / 暗色 / 跟随系统三种主题模式，全局一键切换，夜间浏览更护眼。
+- **实时自动刷新 1秒档**：在原有 3s/5s/10s/30s 基础上新增 1 秒超快刷新，满足实时监控场景。
+- **CSV 数据导出**：支持一键导出 CSV 格式数据，兼容 Excel / WPS / Google Sheets 直接打开与加工分析。
+- **键盘快捷键**：按 `R` 键即时刷新当前面板数据，按 `1`-`5` 数字键快速切换仪表盘标签页，操作更高效。
+- **键盘导航增强**：自定义下拉选择器与模态弹窗全面支持键盘操作（方向键 / Enter / Escape），无障碍访问体验。
+- **导入数据安全校验**：JSON 导入前自动校验数据模型合法性，拦截脏数据与格式不兼容文件。
+- **骨架屏加载态**：仪表盘各面板数据加载时展示骨架占位动画，消除白屏等待带来的加载焦虑。
+- **错误边界保护**：为关键面板包裹 ErrorBoundary 组件，局部异常不会引发全局白屏崩溃，并显示友好恢复提示。
 
 ---
 

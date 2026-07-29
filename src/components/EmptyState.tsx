@@ -16,7 +16,7 @@ export default function EmptyState({
   return (
     <div className={`flex flex-col items-center justify-center py-12 text-center ${className}`}>
       {icon || (
-        <div className='w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center mb-4'>
+        <div className='w-16 h-16 rounded-2xl bg-slate-100 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 flex items-center justify-center mb-4'>
           <svg
             width='28'
             height='28'
@@ -32,14 +32,14 @@ export default function EmptyState({
           </svg>
         </div>
       )}
-      <h3 className='text-sm font-bold text-slate-600 dark:text-slate-300'>{title}</h3>
+      <h3 className='text-sm font-bold text-slate-600 dark:text-gray-300'>{title}</h3>
       {description && (
-        <p className='text-xs text-slate-400 dark:text-slate-500 mt-1 max-w-xs'>{description}</p>
+        <p className='text-xs text-slate-400 dark:text-gray-500 mt-1 max-w-xs'>{description}</p>
       )}
       {action && (
         <button
           onClick={action.onClick}
-          className='mt-4 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl shadow-sm transition-all'
+          className='mt-4 px-4 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-50 dark:hover:bg-neutral-900 text-slate-700 dark:text-gray-300 font-bold text-xs rounded-xl shadow-sm transition-all'
         >
           {action.label}
         </button>

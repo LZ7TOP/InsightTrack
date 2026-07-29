@@ -30,6 +30,8 @@ export default [
         fetch: 'readonly',
         MouseEvent: 'readonly',
         KeyboardEvent: 'readonly',
+        MediaQueryList: 'readonly',
+        MediaQueryListEvent: 'readonly',
         HTMLDivElement: 'readonly',
         HTMLSpanElement: 'readonly',
         HTMLInputElement: 'readonly',

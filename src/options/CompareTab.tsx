@@ -130,23 +130,23 @@ export default function CompareTab({
   return (
     <div className='space-y-6 animate-in fade-in duration-200'>
       {/* 顶部网站 Header 介绍卡片 (1:1 统一风格) */}
-      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
+      <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
         <div className='flex items-center space-x-4'>
           {/* 网站大图标 */}
           <FaviconImg
             domain={compareDomain}
-            className='w-14 h-14 rounded-2xl object-contain shadow-sm border border-slate-100 dark:border-slate-800 p-1 shrink-0  bg-slate-50 dark:bg-slate-800 '
+            className='w-14 h-14 rounded-2xl object-contain shadow-sm border border-slate-100 dark:border-neutral-900 p-1 shrink-0  bg-slate-50 dark:bg-neutral-950 '
           />
           <div>
             <div className='flex flex-wrap items-center gap-2.5'>
-              <h2 className='text-xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight'>
+              <h2 className='text-xl font-extrabold text-slate-900 dark:text-white tracking-tight'>
                 {currentTitle}
               </h2>
               <span className='px-2.5 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200/80 rounded-lg text-xs font-mono font-bold shadow-xs'>
                 {compareDomain}
               </span>
             </div>
-            <p className='text-xs font-medium text-[#64748B] dark:text-slate-400 mt-1.5'>
+            <p className='text-xs font-medium text-[#64748B] dark:text-gray-400 mt-1.5'>
               单站历史多周期跨段比对分析
             </p>
           </div>
@@ -168,12 +168,12 @@ export default function CompareTab({
 
       {/* 选定单站点的统计数据指标卡片 */}
       <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
-        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-2'>
+        <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-5 rounded-2xl shadow-sm space-y-2'>
           <div className='flex items-center justify-between text-[#2563EB] text-xs font-bold uppercase'>
             <span>单站日均活跃</span>
             <Activity className='w-4 h-4 text-[#2563EB]' />
           </div>
-          <div className='text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight font-mono'>
+          <div className='text-2xl font-bold text-slate-900 dark:text-white tracking-tight font-mono'>
             {formatMs(avgDailyActiveMs)}
           </div>
           <div className='text-[11px] font-medium text-[#64748B]'>
@@ -181,7 +181,7 @@ export default function CompareTab({
           </div>
         </div>
 
-        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-2'>
+        <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-5 rounded-2xl shadow-sm space-y-2'>
           <div className='flex items-center justify-between text-[#059669] text-xs font-bold uppercase'>
             <span>最高单日活跃</span>
             <Calendar className='w-4 h-4 text-[#059669]' />
@@ -192,7 +192,7 @@ export default function CompareTab({
           <div className='text-[11px] font-medium text-[#64748B]'>本周期内单日最高访问活跃纪录</div>
         </div>
 
-        <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-2'>
+        <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-5 rounded-2xl shadow-sm space-y-2'>
           <div className='flex items-center justify-between text-[#BC4800] text-xs font-bold uppercase'>
             <span>平均专注率</span>
             <Zap className='w-4 h-4 text-[#BC4800]' />
@@ -208,13 +208,13 @@ export default function CompareTab({
       </div>
 
       {/* 单站点每日时间对比图表 */}
-      <div className=' bg-white dark:bg-slate-900  border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-sm'>
+      <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm'>
         <div className='flex items-center justify-between mb-4'>
-          <h3 className='text-sm font-bold text-slate-900 dark:text-slate-50 flex items-center space-x-2'>
+          <h3 className='text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2'>
             <GitCompare className='w-4 h-4 text-[#2563EB]' />
             <span>【{compareDomain}】所选周期内逐日时间对比 (横轴: 日期 / 纵轴: 使用时长)</span>
           </h3>
-          <span className='text-xs text-[#64748B] dark:text-slate-400 font-medium'>
+          <span className='text-xs text-[#64748B] dark:text-gray-400 font-medium'>
             直观观察该网站在每一天的时间波动与专注趋势
           </span>
         </div>

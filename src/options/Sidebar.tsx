@@ -35,7 +35,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
       aria-label='InsightTrack 导航'
       className={`${
         isCollapsed ? 'w-20 p-4' : 'w-64 p-6'
-      } bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 flex flex-col justify-between select-none shadow-sm transition-all duration-300 relative shrink-0`}
+      } bg-white dark:bg-black border-r border-slate-200 dark:border-neutral-800 flex flex-col justify-between select-none shadow-sm transition-all duration-300 relative shrink-0`}
     >
       <div>
         {/* 顶部 Header & 收起/展开折叠按钮 */}
@@ -50,10 +50,10 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
             />
             {!isCollapsed && (
               <div className='truncate animate-in fade-in duration-200'>
-                <h1 className='font-bold text-base tracking-tight text-slate-900 dark:text-slate-50 truncate'>
+                <h1 className='font-bold text-base tracking-tight text-slate-900 dark:text-white truncate'>
                   InsightTrack
                 </h1>
-                <p className='text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate'>
+                <p className='text-[11px] font-semibold text-[#64748B] dark:text-gray-400 truncate'>
                   时间与注意力分析
                 </p>
               </div>
@@ -62,7 +62,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
 
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className='p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors'
+            className='p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-400 dark:text-gray-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors'
             title={isCollapsed ? '展开侧边栏' : '收起侧边栏'}
           >
             {isCollapsed ? (
@@ -88,7 +88,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
                 } py-2.5 rounded-xl font-bold text-xs transition-all ${
                   isActive
                     ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/20'
-                    : 'text-[#64748B] dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-50'
+                    : 'text-[#64748B] dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-slate-50'
                 }`}
               >
                 <Icon className='w-4 h-4 shrink-0' />
@@ -102,7 +102,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
       </div>
 
       {/* 底部独立区域：精美卡片式 '项目介绍' 菜单与原版工作室品牌脚标 */}
-      <div className='pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3 shrink-0'>
+      <div className='pt-4 border-t border-slate-100 dark:border-neutral-900 space-y-3 shrink-0'>
         {/* 独立精美微卡片样式的 '项目介绍' 入口 */}
         <button
           onClick={() => onTabChange('about')}
@@ -112,7 +112,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
           } py-2.5 rounded-xl font-bold text-xs transition-all border ${
             activeTab === 'about'
               ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-md shadow-blue-500/20'
-              : 'bg-slate-50/80 dark:bg-slate-800/80 hover:bg-blue-50/60 dark:hover:bg-blue-50/10 text-slate-700 dark:text-slate-300 hover:text-[#2563EB] border-slate-200/80 dark:border-slate-700 hover:border-blue-200/90 shadow-sm'
+              : 'bg-slate-50/80 dark:bg-neutral-950/80 hover:bg-blue-50/60 dark:hover:bg-blue-50/10 text-slate-700 dark:text-gray-300 hover:text-[#2563EB] border-slate-200/80 dark:border-neutral-800 hover:border-blue-200/90 shadow-sm'
           }`}
         >
           <div className='flex items-center space-x-2.5 truncate'>
@@ -126,24 +126,24 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
           {!isCollapsed && (
             <ChevronRight
               className={`w-3.5 h-3.5 shrink-0 transition-transform ${
-                activeTab === 'about' ? 'text-white/80' : 'text-slate-400 dark:text-slate-500'
+                activeTab === 'about' ? 'text-white/80' : 'text-slate-400 dark:text-gray-500'
               }`}
             />
           )}
         </button>
 
         {/* 原版 LZ7工作室 居中品牌脚标 */}
-        <div className='text-[11px] font-semibold text-[#64748B] dark:text-slate-400 text-center flex flex-col items-center space-y-2 pt-1'>
+        <div className='text-[11px] font-semibold text-[#64748B] dark:text-gray-400 text-center flex flex-col items-center space-y-2 pt-1'>
           {!isCollapsed ? (
             <>
-              <div className='text-slate-400 dark:text-slate-500 font-medium'>
+              <div className='text-slate-400 dark:text-gray-500 font-medium'>
                 InsightTrack v1.1.0
               </div>
               <a
                 href='https://github.com/LZ7TOP'
                 target='_blank'
                 rel='noreferrer'
-                className='inline-flex items-center space-x-2 px-3.5 py-1.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-bold transition-all border border-slate-200/80 dark:border-slate-700 shadow-sm group'
+                className='inline-flex items-center space-x-2 px-3.5 py-1.5 bg-slate-50 dark:bg-neutral-950 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl text-slate-700 dark:text-gray-300 font-bold transition-all border border-slate-200/80 dark:border-neutral-800 shadow-sm group'
                 title='访问 LZ7工作室 GitHub (https://github.com/LZ7TOP)'
               >
                 <img
@@ -159,7 +159,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
               href='https://github.com/LZ7TOP'
               target='_blank'
               rel='noreferrer'
-              className='p-2 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-all border border-slate-200/80 dark:border-slate-700 shadow-sm'
+              className='p-2 bg-slate-50 dark:bg-neutral-950 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl transition-all border border-slate-200/80 dark:border-neutral-800 shadow-sm'
               title='LZ7工作室 (https://github.com/LZ7TOP)'
             >
               <img
