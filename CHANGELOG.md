@@ -4,11 +4,48 @@
 
 ---
 
-## 🚀 [v1.1.0] - 2026-07-22
+## 🚀 [v1.1.1] - 2026-07-29
+
+### 🐛 Fixed (修复)
+
+- **IndexedDB 全量查询性能瓶颈**：`getVisitLogsByDateRange`、`getLogsByDomain`、`clearLogsOlderThan` 从 `db.getAll()` + JS filter 改为 `IDBKeyRange` 索引范围查询，长期使用数据量增长后不再卡顿白屏。`recordVisitTime` 改用 `by-date-domain` 复合索引做 O(1) 查找。
+- **Service Worker 定时器竞态条件**：`setInterval` 改为 `setTimeout` 链式调用，多标签页环境下 `flushCurrentTime` 不会重叠执行，消除数据重复累加风险。
+- **Badge 角标每秒全量 DB 查询**：新增 `domainActiveCache` 内存缓存 + `seedBadgeCache()` 启动预热，Badge 更新从 O(n) 全量 DB 扫描降为 O(1) 缓存读取。
+- **Badge 角标 SW 重启后归零**：Service Worker 休眠后被唤醒时，`seedBadgeCache()` 自动从 IndexedDB 读取今日累计时长预热缓存，角标恢复准确值。
+- **非网页 URL 被错误统计**：新增 `isTrackableUrl()` 白名单函数，在 `flushCurrentTime` 入口和 `recordVisitTime` 入口两处检查 11 种浏览器内部协议（`chrome://`、`edge://`、`brave://`、`file://`、`data:` 等），非 `http/https` 页面直接跳过。
+- **仪表盘/Popup 打开后不自动刷新**：`chrome.runtime.sendMessage` 回调在 Service Worker 休眠时不触发，新增 `sendFlushAndLoad()` 统一入口，内置 `chrome.runtime.lastError` 检测 + 1.5 秒 fallback 超时 + `loaded` 防重复标志，确保数据始终加载。
+- **`chrome.runtime.lastError` 全线缺失**：`getSettings` / `saveSettings` / `sendMessage` 回调全面增加错误检查，静默失败场景全部变为可追踪。
+- **消息通道泄漏**：`chrome.runtime.onMessage` 仅对需要异步响应的 `FLUSH_NOW` 返回 `true`，`USER_ACTIVITY` 和 `GET_CURRENT_STATUS` 不再保持通道开放。
+
+### 🔄 Changed (优化)
+
+- **全局 ECharts 图表 useMemo 化**：`OverviewTab` 3 个图表 option + `CompareTab` 图表 + `SiteDetailTab` 聚合逻辑 + `Options` 全部派生数据均用 `useMemo` 包裹，自动刷新时图表零闪烁、零重建。
+- **CompareTab O(n\*m) → O(n) 算法**：单站跨段比对的日期聚合从双循环 `filter + reduce` 改为单次遍历 `Map`，近 30 天数据渲染从秒级降至毫秒级。
+- **Google Fonts 离线化**：移除 `popup/index.html` 和 `options/index.html` 中 Google Fonts CDN 链接，使用系统字体栈，提升离线可用性与隐私保护。
+- **Settings 写入防抖**：`updateField` 增加 300ms debounce，快速连续切换开关时不再多次写 `chrome.storage.local`，消除存储竞争。
+- **ClickOutside 按需监听**：`CustomSelect` 和 `DateRangePicker` 的 `mousedown` 全局监听改为仅在 `isOpen=true` 时注册，减少无效事件处理。
+- **formatDuration 代码去重**：提取 `src/lib/format.ts` 共享模块，`Popup.tsx` 和 `options/utils.ts` 统一引用 `formatDurationMs`，消除两处 ~15 行重复代码。
+- **CSS 设计 Token 规范化**：`index.css` 新增 `:root` CSS 自定义属性（`--color-primary`、`--color-warning` 等），并增加 Firefox `scrollbar-width` 回退支持。
+- **TypeScript 类型安全加固**：消除 `(item as any).title`、`val as any` 等 3 处 any 断言，`DomainStats` 增加 `title` 字段，`SiteListTab` 定义 `SortKey` 类型别名。
 
 ### ✨ Added (新增)
 
-- **官方网站与仓库配置关联**：项目全局集成官方主页地址 `https://insighttrack.lz7.com.cn` 与 GitHub 开源仓库入口，更新 `manifest.json` 与 `package.json` 的 homepage 规范。
+- **实时自动刷新选项**：偏好设置 → 自动刷新间隔频率新增"实时（每秒）"选项，Popup 与仪表盘均可 1 秒间隔实时更新数据。
+- **共享格式化工具库**：新建 `src/lib/format.ts`，提供 `formatDurationMs` / `formatTimestamp` 供全局复用。
+
+### 🔒 Security (安全)
+
+- **导入数据防篡改**：`importVisitLogs` 不再修改入参对象（移除 `delete log.id` 副作用），改用全新对象构建后写入。
+- **Badge 缓存错误隔离**：`seedBadgeCache()` 失败不影响 Service Worker 其他功能，独立 try-catch 保护。
+
+---
+
+---
+
+## 🚀 [v1.1.0] - 2026-07-22
+
+### ✨ Added (新增)：项目全局集成官方主页地址 `https://insighttrack.lz7.com.cn` 与 GitHub 开源仓库入口，更新 `manifest.json` 与 `package.json` 的 homepage 规范。
+
 - **单站下钻与跨段比对 Header 大图标重构**：引入 `FaviconImg` 大尺寸网站 Icon（`w-14 h-14 rounded-2xl shadow-sm`）、网站名称标题与蓝框域名 Badge 胶囊，全维度对齐视觉审美。
 - **Popup 最常访问媒体列表**：重构插件 Popup「今日最常访问」列表为媒体对象 Flex 排版，最左侧独占独立图标列，右侧第一行展示网站名称与域名及活跃时长，第二行展示全宽比例进度条。
 
