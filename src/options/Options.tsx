@@ -40,9 +40,7 @@ export default function Options() {
   const [statusMessage, setStatusMessage] = useState<string>('')
 
   useEffect(() => {
-    chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
-      loadData()
-    })
+    sendFlushAndLoad()
   }, [dateRange, customStartDate, customEndDate])
 
   // 定时自动刷新仪表盘数据
@@ -50,9 +48,7 @@ export default function Options() {
     if (!settings.autoRefresh) return
     const intervalMs = (settings.autoRefreshIntervalSeconds || 5) * 1000
     const timer = setInterval(() => {
-      chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
-        loadData()
-      })
+      sendFlushAndLoad()
     }, intervalMs)
 
     return () => clearInterval(timer)
@@ -64,52 +60,68 @@ export default function Options() {
     customEndDate,
   ])
 
-  async function loadData() {
-    const end = new Date()
-    const start = new Date()
-
-    let startStr = getLocalDateStr(start)
-    let endStr = getLocalDateStr(end)
-
-    if (dateRange === 'today') {
-      startStr = getLocalDateStr(start)
-      endStr = getLocalDateStr(end)
-    } else if (dateRange === '7days') {
-      start.setDate(end.getDate() - 6)
-      startStr = getLocalDateStr(start)
-      endStr = getLocalDateStr(end)
-    } else if (dateRange === '30days') {
-      start.setDate(end.getDate() - 29)
-      startStr = getLocalDateStr(start)
-      endStr = getLocalDateStr(end)
-    } else if (dateRange === 'custom') {
-      startStr = customStartDate || getLocalDateStr(start)
-      endStr = customEndDate || getLocalDateStr(end)
-      // 若开始日期晚于结束日期，自动调整
-      if (startStr > endStr) {
-        const tmp = startStr
-        startStr = endStr
-        endStr = tmp
-      }
+  function sendFlushAndLoad() {
+    let loaded = false
+    const doLoad = () => {
+      if (loaded) return
+      loaded = true
+      loadData()
     }
+    chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
+      if (chrome.runtime.lastError) {
+        console.warn('FLUSH_NOW failed:', chrome.runtime.lastError.message)
+      }
+      doLoad()
+    })
+    setTimeout(doLoad, 1500)
+  }
 
-    const fetchedLogs = await getVisitLogsByDateRange(startStr, endStr)
-    setLogs(fetchedLogs)
+  async function loadData() {
+    try {
+      const end = new Date()
+      const start = new Date()
 
-    const s = await getSettings()
-    setSettingsState(s)
+      let startStr = getLocalDateStr(start)
+      let endStr = getLocalDateStr(end)
 
-    const domains = Array.from(new Set(fetchedLogs.map((l) => cleanDomain(l.domain))))
-    setSelectedDomain((prev) => (prev ? prev : domains.length > 0 ? domains[0] : ''))
+      if (dateRange === 'today') {
+        startStr = getLocalDateStr(start)
+        endStr = getLocalDateStr(end)
+      } else if (dateRange === '7days') {
+        start.setDate(end.getDate() - 6)
+        startStr = getLocalDateStr(start)
+        endStr = getLocalDateStr(end)
+      } else if (dateRange === '30days') {
+        start.setDate(end.getDate() - 29)
+        startStr = getLocalDateStr(start)
+        endStr = getLocalDateStr(end)
+      } else if (dateRange === 'custom') {
+        startStr = customStartDate || getLocalDateStr(start)
+        endStr = customEndDate || getLocalDateStr(end)
+        if (startStr > endStr) {
+          const tmp = startStr
+          startStr = endStr
+          endStr = tmp
+        }
+      }
+
+      const fetchedLogs = await getVisitLogsByDateRange(startStr, endStr)
+      setLogs(fetchedLogs)
+
+      const s = await getSettings()
+      setSettingsState(s)
+
+      const domains = Array.from(new Set(fetchedLogs.map((l) => cleanDomain(l.domain))))
+      setSelectedDomain((prev) => (prev ? prev : domains.length > 0 ? domains[0] : ''))
+    } catch (err) {
+      console.error('Error loading dashboard data:', err)
+    }
   }
 
   function handleRefresh() {
     setRefreshing(true)
-    chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
-      loadData().then(() => {
-        setTimeout(() => setRefreshing(false), 300)
-      })
-    })
+    sendFlushAndLoad()
+    setTimeout(() => setRefreshing(false), 300)
   }
 
   function handleJumpToDetail(domain: string) {

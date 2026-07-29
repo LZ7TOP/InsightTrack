@@ -24,46 +24,47 @@ export default function Popup() {
 
   async function loadPopupData(showLoading = true) {
     if (showLoading) setLoading(true)
-    const todayStr = getLocalDateStr()
-    const logs = await getVisitLogsByDateRange(todayStr, todayStr)
-    const settings = await getSettings()
+    try {
+      const todayStr = getLocalDateStr()
+      const logs = await getVisitLogsByDateRange(todayStr, todayStr)
+      const settings = await getSettings()
 
-    let totalOpen = 0
-    let totalActive = 0
-    const domainMap: Record<string, { open: number; active: number; title: string }> = {}
+      let totalOpen = 0
+      let totalActive = 0
+      const domainMap: Record<string, { open: number; active: number; title: string }> = {}
 
-    logs.forEach((log) => {
-      totalOpen += log.openTimeMs
-      totalActive += log.activeTimeMs
+      logs.forEach((log) => {
+        totalOpen += log.openTimeMs
+        totalActive += log.activeTimeMs
 
-      const domainKey = cleanDomain(log.domain)
-      if (!domainMap[domainKey]) {
-        domainMap[domainKey] = { open: 0, active: 0, title: log.title || domainKey }
-      }
-      domainMap[domainKey].open += log.openTimeMs
-      domainMap[domainKey].active += log.activeTimeMs
-      if (log.title && log.title !== domainKey) {
-        domainMap[domainKey].title = log.title
-      }
-    })
+        const domainKey = cleanDomain(log.domain)
+        if (!domainMap[domainKey]) {
+          domainMap[domainKey] = { open: 0, active: 0, title: log.title || domainKey }
+        }
+        domainMap[domainKey].open += log.openTimeMs
+        domainMap[domainKey].active += log.activeTimeMs
+        if (log.title && log.title !== domainKey) {
+          domainMap[domainKey].title = log.title
+        }
+      })
 
-    setTodayOpenMs(totalOpen)
-    setTodayActiveMs(totalActive)
+      setTodayOpenMs(totalOpen)
+      setTodayActiveMs(totalActive)
 
-    const sortedDomains: DomainStats[] = Object.entries(domainMap)
-      .map(([domain, stats]) => ({
-        domain,
-        title: stats.title || domain,
-        openTimeMs: stats.open,
-        activeTimeMs: stats.active,
-        lastVisited: Date.now(),
-      }))
-      .sort((a, b) => b.activeTimeMs - a.activeTimeMs)
-      .slice(0, 4)
+      const sortedDomains: DomainStats[] = Object.entries(domainMap)
+        .map(([domain, stats]) => ({
+          domain,
+          title: stats.title || domain,
+          openTimeMs: stats.open,
+          activeTimeMs: stats.active,
+          lastVisited: Date.now(),
+        }))
+        .sort((a, b) => b.activeTimeMs - a.activeTimeMs)
+        .slice(0, 4)
 
-    setTopDomains(sortedDomains)
+      setTopDomains(sortedDomains)
 
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
       if (tabs[0] && tabs[0].url) {
         try {
           const url = new URL(tabs[0].url)
@@ -83,24 +84,38 @@ export default function Popup() {
           setCurrentDomainOpenMs(0)
         }
       }
+    } catch (err) {
+      console.error('Error loading popup data:', err)
+    } finally {
       setLoading(false)
+    }
+  }
+
+  function sendFlushAndLoad(showLoading = false) {
+    let loaded = false
+    const doLoad = () => {
+      if (loaded) return
+      loaded = true
+      loadPopupData(showLoading)
+    }
+    chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
+      if (chrome.runtime.lastError) {
+        console.warn('FLUSH_NOW failed:', chrome.runtime.lastError.message)
+      }
+      doLoad()
     })
+    setTimeout(doLoad, 1500)
   }
 
   useEffect(() => {
-    // 强制后台立即刷新未落盘的内存时间，确保数据百分之百实时
-    chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
-      loadPopupData(true)
-    })
+    sendFlushAndLoad(true)
 
     let timer: NodeJS.Timeout | null = null
     getSettings().then((s) => {
       if (s.autoRefresh) {
         const intervalMs = (s.autoRefreshIntervalSeconds || 5) * 1000
         timer = setInterval(() => {
-          chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
-            loadPopupData(false)
-          })
+          sendFlushAndLoad(false)
         }, intervalMs)
       }
     })
@@ -112,11 +127,8 @@ export default function Popup() {
 
   function handleRefresh() {
     setRefreshing(true)
-    chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
-      loadPopupData().then(() => {
-        setTimeout(() => setRefreshing(false), 300)
-      })
-    })
+    sendFlushAndLoad(false)
+    setTimeout(() => setRefreshing(false), 300)
   }
 
   async function toggleBlacklist() {
