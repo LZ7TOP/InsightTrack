@@ -1,4 +1,12 @@
-import { recordVisitTime, getSettings, isBlacklisted, cleanDomain } from '../storage/db'
+import {
+  recordVisitTime,
+  getSettings,
+  isBlacklisted,
+  cleanDomain,
+  isTrackableUrl,
+  getVisitLogsByDateRange,
+  getLocalDateStr,
+} from '../storage/db'
 
 interface TrackingState {
   windowFocused: boolean
@@ -15,6 +23,21 @@ let state: TrackingState = {
 }
 
 const domainActiveCache = new Map<string, number>()
+
+async function seedBadgeCache() {
+  try {
+    const todayStr = getLocalDateStr()
+    const logs = await getVisitLogsByDateRange(todayStr, todayStr)
+    domainActiveCache.clear()
+    logs.forEach((log) => {
+      const domain = cleanDomain(log.domain)
+      const cached = domainActiveCache.get(domain) || 0
+      domainActiveCache.set(domain, cached + log.activeTimeMs)
+    })
+  } catch (err) {
+    console.error('Error seeding badge cache:', err)
+  }
+}
 
 // 刷新并保存从 lastFlushTime 到当前时间点所有打开标签页的驻留与活跃时长
 async function flushCurrentTime() {
@@ -43,7 +66,7 @@ async function flushCurrentTime() {
 
     // 3. 遍历所有打开的标签页分别累加时间
     for (const tab of allTabs) {
-      if (!tab.url) continue
+      if (!tab.url || !isTrackableUrl(tab.url)) continue
 
       let domain = ''
       try {
@@ -87,16 +110,9 @@ async function updateBadge() {
     let tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
     let tab = tabs && tabs[0]
 
-    if (
-      !tab ||
-      !tab.url ||
-      tab.url.startsWith('chrome-extension://') ||
-      tab.url.startsWith('chrome://') ||
-      tab.url.startsWith('about:') ||
-      tab.url.startsWith('chrome-search://')
-    ) {
+    if (!tab || !tab.url || !isTrackableUrl(tab.url)) {
       const normalTabs = await chrome.tabs.query({ active: true, windowType: 'normal' })
-      if (normalTabs && normalTabs.length > 0) {
+      if (normalTabs && normalTabs.length > 0 && isTrackableUrl(normalTabs[0].url || '')) {
         tab = normalTabs[0]
       }
     }
@@ -229,12 +245,14 @@ if (chrome.idle) {
   })
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
   if (chrome.idle) chrome.idle.setDetectionInterval(180)
+  await seedBadgeCache()
   updateBadge()
 })
 
-chrome.runtime.onStartup.addListener(() => {
+chrome.runtime.onStartup.addListener(async () => {
   if (chrome.idle) chrome.idle.setDetectionInterval(180)
+  await seedBadgeCache()
   updateBadge()
 })

@@ -53,6 +53,25 @@ export function getLocalDateStr(date: Date = new Date()): string {
   return `${year}-${month}-${day}`
 }
 
+// 判断 URL 是否可被追踪（仅 http/https 网页）
+export function isTrackableUrl(url: string): boolean {
+  if (!url) return false
+  const blockedPrefixes = [
+    'chrome://',
+    'chrome-extension://',
+    'moz-extension://',
+    'edge://',
+    'brave://',
+    'opera://',
+    'about:',
+    'chrome-search://',
+    'file://',
+    'data:',
+    'javascript:',
+  ]
+  return !blockedPrefixes.some((prefix) => url.startsWith(prefix))
+}
+
 // 记录或累加一次停留与活跃时长
 export async function recordVisitTime(
   url: string,
@@ -60,13 +79,7 @@ export async function recordVisitTime(
   openDurationMs: number,
   activeDurationMs: number,
 ) {
-  if (
-    !url ||
-    url.startsWith('chrome://') ||
-    url.startsWith('chrome-extension://') ||
-    url.startsWith('about:') ||
-    url.startsWith('chrome-search://')
-  ) {
+  if (!isTrackableUrl(url)) {
     return
   }
 
