@@ -1,4 +1,5 @@
 import { AlertTriangle, Info, X } from 'lucide-react'
+import { useEffect } from 'react'
 
 interface ConfirmModalProps {
   isOpen: boolean
@@ -21,13 +22,27 @@ export default function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  useEffect(() => {
+    if (!isOpen) return
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') onCancel()
+      if (e.key === 'Enter') onConfirm()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onCancel, onConfirm])
   if (!isOpen) return null
 
   const isDanger = type === 'danger'
   const isWarning = type === 'warning'
 
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200 select-none'>
+    <div
+      className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200 select-none'
+      role='dialog'
+      aria-modal='true'
+      aria-labelledby='confirm-modal-title'
+    >
       <div className='bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl max-w-md w-full animate-in zoom-in-95 duration-200 relative'>
         <button
           onClick={onCancel}

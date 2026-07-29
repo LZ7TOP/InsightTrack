@@ -33,6 +33,7 @@ export default function Options() {
     notifyOnGoalReached: true,
     autoRefresh: true,
     autoRefreshIntervalSeconds: 5,
+    darkMode: false,
   })
 
   const [selectedDomain, setSelectedDomain] = useState<string>('')

@@ -29,6 +29,7 @@ export default [
         clearTimeout: 'readonly',
         fetch: 'readonly',
         MouseEvent: 'readonly',
+        KeyboardEvent: 'readonly',
         HTMLDivElement: 'readonly',
         HTMLSpanElement: 'readonly',
         HTMLInputElement: 'readonly',

@@ -10,6 +10,7 @@ import {
 import { DomainStats } from '../storage/types'
 import FaviconImg from '../components/FaviconImg'
 import { formatDurationMs } from '../lib/format'
+import { PopupSkeleton } from '../components/Skeleton'
 
 export default function Popup() {
   const [currentDomain, setCurrentDomain] = useState<string>('')
@@ -155,11 +156,7 @@ export default function Popup() {
   }
 
   if (loading) {
-    return (
-      <div className='flex items-center justify-center h-64 bg-[#F0F2F8] text-slate-500'>
-        <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-[#2563EB]'></div>
-      </div>
-    )
+    return <PopupSkeleton />
   }
 
   const isCurrentValid = Boolean(currentDomain)

@@ -10,6 +10,8 @@ import {
   Bell,
   ToggleLeft,
   ToggleRight,
+  Sun,
+  Moon,
 } from 'lucide-react'
 import { AppSettings, PageVisitRecord } from '../storage/types'
 import {
@@ -22,6 +24,7 @@ import {
 } from '../storage/db'
 import { CustomSelect, SelectOption } from '../components/CustomSelect'
 import ConfirmModal from '../components/ConfirmModal'
+import { applyTheme } from '../lib/theme'
 
 interface SettingsTabProps {
   settings: AppSettings
@@ -133,20 +136,65 @@ export default function SettingsTab({
     downloadAnchor.remove()
   }
 
+  function handleExportCSV() {
+    const headers = [
+      'date',
+      'hour',
+      'domain',
+      'url',
+      'title',
+      'activeTimeMs',
+      'openTimeMs',
+      'timestamp',
+    ]
+    const rows = logs.map((log) =>
+      [
+        log.date,
+        log.hour,
+        log.domain,
+        `"${log.url}"`,
+        `"${(log.title || '').replace(/"/g, '""')}"`,
+        log.activeTimeMs,
+        log.openTimeMs,
+        log.timestamp,
+      ].join(','),
+    )
+    const csv = [headers.join(','), ...rows].join('\n')
+    const dataStr = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + csv)
+    const downloadAnchor = document.createElement('a')
+    downloadAnchor.setAttribute('href', dataStr)
+    downloadAnchor.setAttribute('download', `insighttrack_export_${getLocalDateStr()}.csv`)
+    document.body.appendChild(downloadAnchor)
+    downloadAnchor.click()
+    downloadAnchor.remove()
+    onFlashMessage('CSV 数据已导出')
+  }
+
   function handleImportFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+
+    const MAX_FILE_SIZE = 50 * 1024 * 1024
+    if (file.size > MAX_FILE_SIZE) {
+      setModalConfig({
+        isOpen: true,
+        title: '文件过大',
+        message: `备份文件大小 (${(file.size / 1024 / 1024).toFixed(1)}MB) 超过限制 (50MB)，请使用较小的备份文件。`,
+        type: 'warning',
+        confirmText: '我知道了',
+        cancelText: '',
+        onConfirm: closeModal,
+      })
+      e.target.value = ''
+      return
+    }
 
     const reader = new FileReader()
     reader.onload = async (event) => {
       try {
         const content = event.target?.result as string
         const json = JSON.parse(content)
-        if (Array.isArray(json)) {
-          const count = await importVisitLogs(json)
-          onFlashMessage(`成功导入 ${count} 条备份历史记录！`)
-          await onDataChange()
-        } else {
+        if (!Array.isArray(json)) {
           setModalConfig({
             isOpen: true,
             title: '格式错误',
@@ -156,7 +204,58 @@ export default function SettingsTab({
             cancelText: '',
             onConfirm: closeModal,
           })
+          return
         }
+
+        if (json.length > 100000) {
+          setModalConfig({
+            isOpen: true,
+            title: '数据过多',
+            message: `备份文件包含 ${json.length} 条记录，超过单次导入上限 (100,000 条)。请分批导入。`,
+            type: 'warning',
+            confirmText: '我知道了',
+            cancelText: '',
+            onConfirm: closeModal,
+          })
+          return
+        }
+
+        if (json.length === 0) {
+          setModalConfig({
+            isOpen: true,
+            title: '空文件',
+            message: '备份文件中没有包含任何有效记录。',
+            type: 'info',
+            confirmText: '我知道了',
+            cancelText: '',
+            onConfirm: closeModal,
+          })
+          return
+        }
+
+        const firstRecord = json[0]
+        if (
+          !firstRecord ||
+          typeof firstRecord !== 'object' ||
+          !firstRecord.domain ||
+          !firstRecord.date
+        ) {
+          setModalConfig({
+            isOpen: true,
+            title: '数据格式不匹配',
+            message:
+              '备份文件的记录结构不匹配 InsightTrack 格式要求。每条记录需包含 domain 和 date 字段。',
+            type: 'warning',
+            confirmText: '我知道了',
+            cancelText: '',
+            onConfirm: closeModal,
+          })
+          return
+        }
+
+        const count = await importVisitLogs(json)
+        onFlashMessage(`成功导入 ${count} 条备份历史记录！`)
+        await onDataChange()
       } catch {
         setModalConfig({
           isOpen: true,
@@ -354,6 +453,30 @@ export default function SettingsTab({
             </div>
           )}
         </div>
+
+        {/* 深色模式 */}
+        <div className='flex items-center justify-between'>
+          <div>
+            <span className='text-xs font-bold text-slate-800 block'>深色模式</span>
+            <span className='text-[11px] text-[#64748B] block mt-0.5'>
+              切换亮色/深色主题，缓解夜间使用眼部疲劳
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              const next = !settings.darkMode
+              updateField('darkMode', next)
+              applyTheme(next)
+            }}
+            className='p-1.5 rounded-xl transition-all hover:bg-slate-100'
+          >
+            {settings.darkMode ? (
+              <Sun className='w-8 h-8 text-amber-500' />
+            ) : (
+              <Moon className='w-8 h-8 text-slate-400' />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* 2. 注意力目标与防沉迷提醒 */}
@@ -496,7 +619,7 @@ export default function SettingsTab({
           <span>数据备份、恢复与清理管理</span>
         </h3>
 
-        <div className='grid grid-cols-2 gap-4'>
+        <div className='grid grid-cols-3 gap-4'>
           <div className='bg-slate-50 border border-slate-200 p-4 rounded-xl flex items-center justify-between'>
             <div>
               <span className='text-xs font-bold text-slate-800 block'>导出全量 JSON 备份</span>
@@ -510,6 +633,22 @@ export default function SettingsTab({
             >
               <Download className='w-3.5 h-3.5 text-[#2563EB]' />
               <span>导出 JSON</span>
+            </button>
+          </div>
+
+          <div className='bg-slate-50 border border-slate-200 p-4 rounded-xl flex items-center justify-between'>
+            <div>
+              <span className='text-xs font-bold text-slate-800 block'>导出 CSV 表格</span>
+              <span className='text-[11px] text-[#64748B] block mt-0.5'>
+                将当前筛选的访问日志导出为 Excel 可读的 CSV 文件
+              </span>
+            </div>
+            <button
+              onClick={handleExportCSV}
+              className='px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all'
+            >
+              <Download className='w-3.5 h-3.5 text-emerald-600' />
+              <span>导出 CSV</span>
             </button>
           </div>
 

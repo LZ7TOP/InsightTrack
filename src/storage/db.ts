@@ -214,6 +214,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   notifyOnGoalReached: true,
   autoRefresh: true,
   autoRefreshIntervalSeconds: 5,
+  darkMode: false,
 }
 
 export async function getSettings(): Promise<AppSettings> {

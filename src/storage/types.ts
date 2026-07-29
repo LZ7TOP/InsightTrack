@@ -30,6 +30,7 @@ export interface AppSettings {
   notifyOnGoalReached: boolean // 超出目标是否发送桌面通知
   autoRefresh: boolean // 是否自动刷新仪表盘/Popup数据
   autoRefreshIntervalSeconds: number // 自动刷新间隔时间（秒，如5秒、10秒、30秒）
+  darkMode: boolean // 是否开启深色模式
 }
 
 export interface DailySummary {

@@ -59,6 +59,8 @@ export function CustomSelect({
       <button
         type='button'
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-haspopup='listbox'
         className='w-full bg-white hover:bg-slate-50 border border-slate-200 hover:border-[#2563EB]/50 text-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-all duration-150 flex items-center justify-between space-x-2 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20'
       >
         <div className='flex items-center space-x-2 truncate'>
