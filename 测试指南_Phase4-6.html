@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InsightTrack v1.1.1 Phase 4-6 测试指南</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 2rem; background: #f8f9fa; color: #1a1a2e; line-height: 1.7; }
+  h1 { border-bottom: 3px solid #2563eb; padding-bottom: 0.5rem; }
+  h2 { color: #2563eb; margin-top: 2rem; border-left: 4px solid #2563eb; padding-left: 1rem; }
+  .step { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.5rem; margin: 0.8rem 0; }
+  .step .num { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; background: #2563eb; color: #fff; border-radius: 50%; font-weight: bold; font-size: 14px; margin-right: 0.5rem; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  th, td { padding: 0.7rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+  th { background: #f1f5f9; color: #475569; font-weight: 600; }
+  tr:hover { background: #f8fafc; }
+  code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; color: #2563eb; }
+  .phase-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-right: 0.5rem; }
+  .p4 { background: #dbeafe; color: #2563eb; }
+  .p5 { background: #fef3c7; color: #d97706; }
+  .p6 { background: #dcfce7; color: #059669; }
+  .check { color: #059669; font-weight: bold; }
+  .warn { background: #fff3cd; border-left: 4px solid #f59e0b; padding: 0.8rem 1rem; border-radius: 6px; margin: 1rem 0; }
+  .info { background: #e8f0fe; border-left: 4px solid #2563eb; padding: 0.8rem 1rem; border-radius: 6px; margin: 1rem 0; }
+  hr { border: none; border-top: 1px solid #e2e8f0; margin: 2rem 0; }
+</style>
+</head>
+<body>
+
+<h1>InsightTrack v1.1.1 Phase 4-6 测试指南</h1>
+<p>
+  <strong>提交</strong>: <code>8c3e6d9</code> (Phase 4 + 5 + 6) &nbsp;|&nbsp;
+  <strong>新增文件</strong>: ErrorBoundary.tsx, Skeleton.tsx, EmptyState.tsx, theme.ts
+</p>
+
+<hr>
+
+<h2>一、Phase 4 — 安全与隐私 <span class="phase-badge p4">P4</span></h2>
+
+<h3>1.1 导入数据安全校验</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>超大文件拒绝</td>
+    <td>
+      1. 仪表盘 → 偏好设置 → 数据备份区<br>
+      2. 点击"导入 JSON"选择超过 50MB 的 JSON 文件<br>
+      3. 观察弹窗内容
+    </td>
+    <td>
+      ✅ 弹出"文件过大"警告，显示实际大小和限制（50MB）<br>
+      ✅ 不会尝试解析 50MB+ 文件
+    </td>
+  </tr>
+  <tr>
+    <td>非数组格式拒绝</td>
+    <td>
+      1. 准备一个 JSON 对象文件 <code>{"a": 1}</code><br>
+      2. 点击导入
+    </td>
+    <td>
+      ✅ 弹出"格式错误"警告<br>
+      ✅ 提示需为 JSON 数组格式
+    </td>
+  </tr>
+  <tr>
+    <td>字段不匹配拒绝</td>
+    <td>
+      1. 准备一个数组但缺少 domain/date 字段的 JSON<br>
+      2. 点击导入
+    </td>
+    <td>
+      ✅ 弹出"数据格式不匹配"警告<br>
+      ✅ 提示需包含 domain 和 date 字段
+    </td>
+  </tr>
+  <tr>
+    <td>超量记录拒绝</td>
+    <td>
+      1. 准备超过 100000 条的 JSON 数组<br>
+      2. 点击导入
+    </td>
+    <td>
+      ✅ 弹出"数据过多"警告，显示实际条数和上限<br>
+      ✅ 不会尝试导入超量数据
+    </td>
+  </tr>
+  <tr>
+    <td>空文件拒绝</td>
+    <td>
+      1. 准备空数组 <code>[]</code> JSON 文件<br>
+      2. 点击导入
+    </td>
+    <td>
+      ✅ 弹出"空文件"警告<br>
+      ✅ 提示无有效记录
+    </td>
+  </tr>
+  <tr>
+    <td>正常导入</td>
+    <td>
+      1. 先导出本日 JSON 备份<br>
+      2. 用刚导出的文件导入<br>
+      3. 观察成功提示
+    </td>
+    <td>
+      ✅ 弹出成功消息"成功导入 N 条备份历史记录"<br>
+      ✅ 数据可见于概览页面
+    </td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>二、Phase 5 — 用户体验 <span class="phase-badge p5">P5</span></h2>
+
+<h3>2.1 ErrorBoundary 错误边界</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>正常加载</td>
+    <td>
+      1. 打开 Popup 弹窗<br>
+      2. 打开仪表盘
+    </td>
+    <td>
+      ✅ 两个页面均正常渲染<br>
+      ✅ 无报错即表示 ErrorBoundary 包裹正确
+    </td>
+  </tr>
+  <tr>
+    <td>模拟错误恢复</td>
+    <td>
+      1. 打开 DevTools Console<br>
+      2. 仪表盘中若出现 React 渲染错误<br>
+      3. 观察 ErrorBoundary 展示
+    </td>
+    <td>
+      ✅ 错误发生时显示白底红框卡片<br>
+      ✅ 显示错误消息<br>
+      ✅ 点击"重试加载"按钮尝试恢复
+    </td>
+  </tr>
+</table>
+
+<h3>2.2 Skeleton 骨架屏</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>Popup 加载骨架</td>
+    <td>
+      1. 清除缓存 / 首次加载<br>
+      2. 点击扩展图标打开 Popup<br>
+      3. 观察加载状态
+    </td>
+    <td>
+      ✅ 加载时显示带有动画脉冲的骨架屏（Logo 区域 + 卡片 + 列表项）<br>
+      ✅ 不再是简单的旋转圆圈<br>
+      ✅ 数据加载完成后骨架屏自动消失
+    </td>
+  </tr>
+</table>
+
+<h3>2.3 EmptyState 空状态</h3>
+<div class="info">
+  此组件尚未完全集成到所有页面，仅验证组件可正常导入和渲染。
+</div>
+
+<h3>2.4 CSV 导出</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>CSV 导出按钮</td>
+    <td>
+      1. 仪表盘 → 偏好设置 → 数据备份区<br>
+      2. 查看数据备份卡片布局
+    </td>
+    <td>
+      ✅ 看到 3 列卡片：导出 JSON | 导出 CSV | 导入 JSON<br>
+      ✅ CSV 按钮有绿色下载图标
+    </td>
+  </tr>
+  <tr>
+    <td>CSV 文件下载</td>
+    <td>
+      1. 浏览几个网站积累一些数据<br>
+      2. 点击"导出 CSV"<br>
+      3. 打开下载的 CSV 文件
+    </td>
+    <td>
+      ✅ 成功下载 <code>insighttrack_export_*.csv</code> 文件<br>
+      ✅ 文件包含 UTF-8 BOM，Excel 直接打开不乱码<br>
+      ✅ 表头：date, hour, domain, url, title, activeTimeMs, openTimeMs, timestamp<br>
+      ✅ 数据行与当前时间范围一致
+    </td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>三、Phase 6 — 无障碍 + 暗色模式 <span class="phase-badge p6">P6</span></h2>
+
+<h3>3.1 暗色模式</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>暗色模式开关</td>
+    <td>
+      1. 仪表盘 → 偏好设置<br>
+      2. 找到"深色模式"区域（在自动刷新设置下方）<br>
+      3. 点击月亮图标切换
+    </td>
+    <td>
+      ✅ 点击后图标从月亮切换为太阳<br>
+      ✅ 页面背景立即从白色切换为深色<br>
+      ✅ 所有卡片、表格、文字颜色适配深色主题
+    </td>
+  </tr>
+  <tr>
+    <td>暗色模式持久化</td>
+    <td>
+      1. 开启暗色模式<br>
+      2. 关闭仪表盘<br>
+      3. 重新打开仪表盘<br>
+      4. 打开 Popup 弹窗
+    </td>
+    <td>
+      ✅ 仪表盘保持暗色模式<br>
+      ✅ Popup 弹窗也显示为暗色模式<br>
+      ✅ 切换回亮色模式后两个页面均恢复
+    </td>
+  </tr>
+  <tr>
+    <td>暗色模式滚动条</td>
+    <td>
+      1. 开启暗色模式<br>
+      2. 查看有滚动区域的页面
+    </td>
+    <td>
+      ✅ 滚动条颜色适配暗色主题（深灰色 #475569）
+    </td>
+  </tr>
+</table>
+
+<h3>3.2 ARIA 无障碍属性</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>ConfirmModal ARIA</td>
+    <td>
+      1. 仪表盘 → 偏好设置 → 点击"清理所有历史记录"<br>
+      2. 右键弹窗 → 检查元素<br>
+      3. 查看弹窗外层 div 属性
+    </td>
+    <td>
+      ✅ 弹窗容器有 <code>role="dialog"</code> 属性<br>
+      ✅ 弹窗容器有 <code>aria-modal="true"</code> 属性
+    </td>
+  </tr>
+  <tr>
+    <td>CustomSelect ARIA</td>
+    <td>
+      1. 仪表盘 → 概览 → 日期选择器<br>
+      2. 或 单站下钻 → 网站下拉<br>
+      3. 检查触发按钮元素属性
+    </td>
+    <td>
+      ✅ 按钮有 <code>aria-expanded="false"</code>（关闭时）<br>
+      ✅ 按钮有 <code>aria-expanded="true"</code>（打开时）<br>
+      ✅ 按钮有 <code>aria-haspopup="listbox"</code>
+    </td>
+  </tr>
+</table>
+
+<h3>3.3 键盘导航</h3>
+<table>
+  <tr><th>测试项</th><th>测试步骤</th><th>预期结果</th></tr>
+  <tr>
+    <td>ConfirmModal Escape</td>
+    <td>
+      1. 触发任意确认弹窗<br>
+      2. 按下 <kbd>Esc</kbd> 键
+    </td>
+    <td>
+      ✅ 弹窗关闭<br>
+      ✅ 不执行确认操作
+    </td>
+  </tr>
+  <tr>
+    <td>ConfirmModal Enter</td>
+    <td>
+      1. 触发任意确认弹窗<br>
+      2. 按下 <kbd>Enter</kbd> 键
+    </td>
+    <td>
+      ✅ 弹窗关闭<br>
+      ✅ 执行确认操作
+    </td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>四、回归测试 — 原有功能</h2>
+
+<table>
+  <tr><th>功能</th><th>状态</th><th>备注</th></tr>
+  <tr><td>Popup 弹窗正常显示</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>仪表盘所有 Tab 正常渲染</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>Badge 角标实时更新</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>自动刷新（实时 1s）</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>暗色模式切换持久化</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>CSV 导出 + 内容正确</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>JSON 导出 + 导入 + 校验</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>设置保存（防抖 300ms）</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>黑名单添加/移除</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>数据清理 30 天</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>多标签页无报错 (20+ tabs)</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>键盘 Esc/Enter 弹窗操作</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>日期选择器正常切换</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+  <tr><td>非网页 URL 不被统计</td><td>☐ 通过 / ☐ 失败</td><td></td></tr>
+</table>
+
+<hr>
+
+<h2>五、开发者调试检查</h2>
+
+<div class="step"><span class="num">1</span> 打开 <code>chrome://extensions/</code> → InsightTrack → Service Worker 控制台</div>
+<div class="step"><span class="num">2</span> 检查无红色报错（最近一次错误来源于 valid import validation，非崩溃）</div>
+<div class="step"><span class="num">3</span> Popup 右键 → 审查弹出内容 → Console 无红色报错</div>
+<div class="step"><span class="num">4</span> 仪表盘 F12 → Console 无红色报错</div>
+<div class="step"><span class="num">5</span> Performance 标签录制 10s → 无 >50ms 长任务</div>
+
+</body>
+</html>
