@@ -47,6 +47,7 @@ const goalOptions: SelectOption[] = [
 ]
 
 const refreshIntervalOptions: SelectOption[] = [
+  { value: '1', label: '实时（每秒）', subLabel: '推荐' },
   { value: '3', label: '每 3 秒自动刷新' },
   { value: '5', label: '每 5 秒自动刷新' },
   { value: '10', label: '每 10 秒自动刷新' },
