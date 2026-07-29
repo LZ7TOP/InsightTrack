@@ -196,17 +196,17 @@ export default function SiteDetailTab({
                       className={`group cursor-pointer transition-colors ${
                         isExpanded
                           ? 'bg-blue-50/60 dark:bg-blue-950/60'
-                          : ' hover:bg-slate-50 dark:hover:bg-neutral-900'
+                          : ' hover:bg-slate-50 dark:hover:bg-neutral-800'
                       }`}
                     >
-                      <td className='p-3 text-center text-[#64748B] dark:text-gray-400 sticky left-0 z-10 bg-white dark:bg-black group- hover:bg-slate-50 dark:hover:bg-neutral-900'>
+                      <td className='p-3 text-center text-[#64748B] dark:text-gray-400 sticky left-0 z-10 bg-white dark:bg-black group- hover:bg-slate-50 dark:hover:bg-neutral-800'>
                         {isExpanded ? (
                           <ChevronDown className='w-4 h-4 text-[#2563EB]' />
                         ) : (
                           <ChevronRight className='w-4 h-4 text-slate-400' />
                         )}
                       </td>
-                      <td className='p-3 font-semibold text-slate-800 dark:text-gray-200 sticky left-8 z-10 bg-white dark:bg-black group- hover:bg-slate-50 dark:hover:bg-neutral-900 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
+                      <td className='p-3 font-semibold text-slate-800 dark:text-gray-200 sticky left-8 z-10 bg-white dark:bg-black group- hover:bg-slate-50 dark:hover:bg-neutral-800 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
                         <TooltipText
                           text={page.title || '无标题'}
                           maxWidthClass='max-w-[200px]'
@@ -261,7 +261,7 @@ export default function SiteDetailTab({
                                     return (
                                       <tr
                                         key={sIdx}
-                                        className=' hover:bg-slate-50 dark:hover:bg-neutral-900'
+                                        className=' hover:bg-slate-50 dark:hover:bg-neutral-800'
                                       >
                                         <td className='p-2 text-center text-slate-400 dark:text-gray-500 font-bold'>
                                           {sortedSessions.length - sIdx}

@@ -207,7 +207,7 @@ export default function Popup() {
         <div className='flex items-center space-x-1'>
           <button
             onClick={handleRefresh}
-            className='p-1.5 hover:bg-white dark:hover:bg-neutral-800 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
+            className='p-1.5 hover:bg-white dark:hover:bg-neutral-700 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
             title='刷新最新数据'
           >
             <RotateCw
@@ -216,7 +216,7 @@ export default function Popup() {
           </button>
           <button
             onClick={cycleDarkMode}
-            className='p-1.5 hover:bg-white dark:hover:bg-neutral-800 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
+            className='p-1.5 hover:bg-white dark:hover:bg-neutral-700 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
             title={
               darkMode === 'dark' ? '暗色模式' : darkMode === 'system' ? '跟随系统' : '亮色模式'
             }
@@ -231,7 +231,7 @@ export default function Popup() {
           </button>
           <button
             onClick={openDashboard}
-            className='p-1.5 hover:bg-white dark:hover:bg-neutral-800 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
+            className='p-1.5 hover:bg-white dark:hover:bg-neutral-700 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
             title='打开完整仪表盘'
           >
             <span>大屏</span>

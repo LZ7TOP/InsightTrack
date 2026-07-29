@@ -468,7 +468,7 @@ export default function OverviewTab({
                     return (
                       <tr
                         key={d.domain}
-                        className=' hover:bg-slate-50 dark:hover:bg-neutral-900/80 transition-colors'
+                        className=' hover:bg-slate-50 dark:hover:bg-neutral-800/80 transition-colors'
                       >
                         {/* 网站图标与名称 */}
                         <td className='py-3 px-4 font-medium text-slate-900 dark:text-gray-200'>

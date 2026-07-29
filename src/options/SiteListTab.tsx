@@ -109,10 +109,10 @@ export default function SiteListTab({ siteList, onJumpToDetail }: SiteListTabPro
                 {filteredSiteList.map((site) => (
                   <tr
                     key={site.domain}
-                    className='group hover:bg-slate-50 dark:hover:bg-neutral-900 transition-colors'
+                    className='group hover:bg-slate-50 dark:hover:bg-neutral-800 transition-colors'
                   >
                     {/* 标题列固定在最左侧 */}
-                    <td className='p-3.5 font-semibold text-slate-800 dark:text-gray-200 sticky left-0 z-10 bg-white dark:bg-black group-hover:bg-slate-50 dark:group-hover:bg-neutral-900 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
+                    <td className='p-3.5 font-semibold text-slate-800 dark:text-gray-200 sticky left-0 z-10 bg-white dark:bg-black group-hover:bg-slate-50 dark:group-hover:bg-neutral-800 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
                       <div className='flex items-center space-x-3'>
                         <FaviconImg domain={site.domain} />
                         <TooltipText

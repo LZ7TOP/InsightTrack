@@ -96,7 +96,7 @@ export function CustomSelect({
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup='listbox'
-        className='w-full bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-900 border border-slate-200 dark:border-neutral-800 hover:border-[#2563EB]/50 text-slate-800 dark:text-gray-200 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-all duration-150 flex items-center justify-between space-x-2 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20'
+        className='w-full bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-800 border border-slate-200 dark:border-neutral-800 hover:border-[#2563EB]/50 text-slate-800 dark:text-gray-200 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-all duration-150 flex items-center justify-between space-x-2 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20'
       >
         <div className='flex items-center space-x-2 truncate'>
           {icon && <span className='text-[#2563EB] shrink-0'>{icon}</span>}
@@ -153,7 +153,7 @@ export function CustomSelect({
                         ? 'bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-900/50 dark:text-blue-300'
                         : isFocused
                           ? 'bg-slate-100 dark:bg-neutral-900 text-slate-700 dark:text-gray-200'
-                          : 'text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-neutral-800'
+                          : 'text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-neutral-700'
                     }`}
                   >
                     <div className='flex items-center space-x-2 truncate'>

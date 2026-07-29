@@ -115,7 +115,7 @@ export default function DateRangePicker({
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
                   dateRange === 'today'
                     ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
-                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-800'
+                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-700'
                 }`}
               >
                 今日
@@ -125,7 +125,7 @@ export default function DateRangePicker({
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
                   dateRange === '7days'
                     ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
-                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-800'
+                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-700'
                 }`}
               >
                 近7天
@@ -135,7 +135,7 @@ export default function DateRangePicker({
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
                   dateRange === '30days'
                     ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
-                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-800'
+                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-700'
                 }`}
               >
                 近30天

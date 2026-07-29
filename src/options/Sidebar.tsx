@@ -63,7 +63,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
 
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className='p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-400 dark:text-gray-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors'
+            className='p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-neutral-700 text-slate-400 dark:text-gray-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors'
             title={isCollapsed ? '展开侧边栏' : '收起侧边栏'}
           >
             {isCollapsed ? (
@@ -89,7 +89,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
                 } py-2.5 rounded-xl font-bold text-xs transition-all ${
                   isActive
                     ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/20'
-                    : 'text-[#64748B] dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-slate-50'
+                    : 'text-[#64748B] dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-neutral-700 hover:text-slate-900 dark:hover:text-slate-50'
                 }`}
               >
                 <Icon className='w-4 h-4 shrink-0' />
@@ -144,7 +144,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
                 href='https://github.com/LZ7TOP'
                 target='_blank'
                 rel='noreferrer'
-                className='inline-flex items-center space-x-2 px-3.5 py-1.5 bg-slate-50 dark:bg-neutral-950 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl text-slate-700 dark:text-gray-300 font-bold transition-all border border-slate-200/80 dark:border-neutral-800 shadow-sm group'
+                className='inline-flex items-center space-x-2 px-3.5 py-1.5 bg-slate-50 dark:bg-neutral-950 hover:bg-slate-100 dark:hover:bg-neutral-700 rounded-xl text-slate-700 dark:text-gray-300 font-bold transition-all border border-slate-200/80 dark:border-neutral-800 shadow-sm group'
                 title='访问 LZ7工作室 GitHub (https://github.com/LZ7TOP)'
               >
                 <img
@@ -160,7 +160,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
               href='https://github.com/LZ7TOP'
               target='_blank'
               rel='noreferrer'
-              className='p-2 bg-slate-50 dark:bg-neutral-950 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl transition-all border border-slate-200/80 dark:border-neutral-800 shadow-sm'
+              className='p-2 bg-slate-50 dark:bg-neutral-950 hover:bg-slate-100 dark:hover:bg-neutral-700 rounded-xl transition-all border border-slate-200/80 dark:border-neutral-800 shadow-sm'
               title='LZ7工作室 (https://github.com/LZ7TOP)'
             >
               <img

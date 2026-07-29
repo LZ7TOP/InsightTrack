@@ -225,7 +225,7 @@ export default function Options() {
 
             <button
               onClick={handleRefresh}
-              className='px-3.5 py-2 bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-900 border border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-gray-300 font-bold text-xs rounded-xl flex items-center space-x-1.5 shadow-sm transition-all'
+              className='px-3.5 py-2 bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-800 border border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-gray-300 font-bold text-xs rounded-xl flex items-center space-x-1.5 shadow-sm transition-all'
               title='强制将后台未落盘的内存时间写盘并刷新'
             >
               <RotateCw

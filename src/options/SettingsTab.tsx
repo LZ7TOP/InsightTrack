@@ -59,12 +59,11 @@ const refreshIntervalOptions: SelectOption[] = [
 ]
 
 const darkModeOptions: SelectOption[] = [
-  { value: 'light', label: '亮色模式', icon: <Sun className='w-3.5 h-3.5 text-amber-500' /> },
-  { value: 'dark', label: '暗色模式', icon: <Moon className='w-3.5 h-3.5 text-blue-400' /> },
+  { value: 'light', label: '亮色模式' },
+  { value: 'dark', label: '暗色模式' },
   {
     value: 'system',
     label: '跟随系统',
-    icon: <Monitor className='w-3.5 h-3.5 text-emerald-500' />,
   },
 ]
 
@@ -658,7 +657,7 @@ export default function SettingsTab({
             </div>
             <button
               onClick={handleExportData}
-              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
+              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-700 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
             >
               <Download className='w-3.5 h-3.5 text-[#2563EB]' />
               <span className='whitespace-nowrap'>导出 JSON</span>
@@ -676,7 +675,7 @@ export default function SettingsTab({
             </div>
             <button
               onClick={handleExportCSV}
-              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
+              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-700 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
             >
               <Download className='w-3.5 h-3.5 text-emerald-600' />
               <span className='whitespace-nowrap'>导出 CSV</span>
@@ -694,7 +693,7 @@ export default function SettingsTab({
             </div>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
+              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-700 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
             >
               <Upload className='w-3.5 h-3.5 text-[#2563EB]' />
               <span className='whitespace-nowrap'>选择文件导入</span>
