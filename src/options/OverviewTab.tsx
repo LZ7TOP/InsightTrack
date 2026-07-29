@@ -60,6 +60,9 @@ export default function OverviewTab({
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'axis',
+        backgroundColor: isDark ? '#1e1e1e' : '#ffffff',
+        borderColor: isDark ? '#404040' : '#e2e8f0',
+        extraCssText: `box-shadow: 0 4px 16px ${isDark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.1)'}; border-radius: 16px; padding: 12px 16px;`,
         axisPointer: { type: 'shadow' },
         formatter: (params: any) => {
           const p = params[0]
@@ -194,6 +197,9 @@ export default function OverviewTab({
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'axis',
+        backgroundColor: isDark ? '#1e1e1e' : '#ffffff',
+        borderColor: isDark ? '#404040' : '#e2e8f0',
+        extraCssText: `box-shadow: 0 4px 16px ${isDark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.1)'}; border-radius: 16px; padding: 12px 16px;`,
         axisPointer: { type: 'shadow' },
         formatter: (params: any) => {
           const p = params[0]
@@ -315,6 +321,9 @@ export default function OverviewTab({
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'axis',
+        backgroundColor: isDark ? '#1e1e1e' : '#ffffff',
+        borderColor: isDark ? '#404040' : '#e2e8f0',
+        extraCssText: `box-shadow: 0 4px 16px ${isDark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.1)'}; border-radius: 16px; padding: 12px 16px;`,
         formatter: (params: any) => `${params[0].axisValue}点: ${formatMs(params[0].value)}`,
       },
       grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },

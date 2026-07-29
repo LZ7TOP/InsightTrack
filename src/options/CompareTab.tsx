@@ -78,6 +78,9 @@ export default function CompareTab({
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'axis',
+        backgroundColor: isDark ? '#1e1e1e' : '#ffffff',
+        borderColor: isDark ? '#404040' : '#e2e8f0',
+        extraCssText: `box-shadow: 0 4px 16px ${isDark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.1)'}; border-radius: 16px; padding: 12px 16px;`,
         formatter: (params: any) => {
           let res = `<div style="font-weight: bold; margin-bottom: 4px; color: ${isDark ? '#E2E8F0' : '#1E293B'};">日期: ${params[0].axisValue}</div>`
           params.forEach((p: any) => {
