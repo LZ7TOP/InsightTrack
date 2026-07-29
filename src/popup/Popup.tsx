@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ShieldOff, ShieldCheck, ExternalLink, Activity, Eye, RotateCw } from 'lucide-react'
+import {
+  ShieldOff,
+  ShieldCheck,
+  ExternalLink,
+  Activity,
+  Eye,
+  RotateCw,
+  Sun,
+  Moon,
+  Monitor,
+} from 'lucide-react'
 import {
   getVisitLogsByDateRange,
   getSettings,
@@ -12,6 +22,7 @@ import FaviconImg from '../components/FaviconImg'
 import { formatDurationMs } from '../lib/format'
 import { PopupSkeleton } from '../components/Skeleton'
 import EmptyState from '../components/EmptyState'
+import { applyTheme } from '../lib/theme'
 
 export default function Popup() {
   const [currentDomain, setCurrentDomain] = useState<string>('')
@@ -23,6 +34,16 @@ export default function Popup() {
   const [topDomains, setTopDomains] = useState<DomainStats[]>()
   const [loading, setLoading] = useState<boolean>(true)
   const [refreshing, setRefreshing] = useState<boolean>(false)
+  const [darkMode, setDarkMode] = useState<'light' | 'dark' | 'system'>('system')
+
+  function cycleDarkMode() {
+    const next = darkMode === 'light' ? 'dark' : darkMode === 'dark' ? 'system' : 'light'
+    setDarkMode(next)
+    applyTheme(next)
+    getSettings().then((settings) => {
+      saveSettings({ ...settings, darkMode: next })
+    })
+  }
 
   async function loadPopupData(showLoading = true) {
     if (showLoading) setLoading(true)
@@ -111,6 +132,7 @@ export default function Popup() {
 
   useEffect(() => {
     sendFlushAndLoad(true)
+    getSettings().then((s) => setDarkMode(s.darkMode || 'system'))
 
     let timer: NodeJS.Timeout | null = null
     getSettings().then((s) => {
@@ -191,6 +213,21 @@ export default function Popup() {
             <RotateCw
               className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#2563EB]' : ''}`}
             />
+          </button>
+          <button
+            onClick={cycleDarkMode}
+            className='p-1.5 hover:bg-white dark:hover:bg-neutral-800 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
+            title={
+              darkMode === 'dark' ? '暗色模式' : darkMode === 'system' ? '跟随系统' : '亮色模式'
+            }
+          >
+            {darkMode === 'dark' ? (
+              <Moon className='w-3.5 h-3.5 text-blue-400' />
+            ) : darkMode === 'system' ? (
+              <Monitor className='w-3.5 h-3.5 text-emerald-500' />
+            ) : (
+              <Sun className='w-3.5 h-3.5 text-amber-500' />
+            )}
           </button>
           <button
             onClick={openDashboard}

@@ -646,91 +646,91 @@ export default function SettingsTab({
           <span>数据备份、恢复与清理管理</span>
         </h3>
 
-        <div className='grid grid-cols-3 gap-4'>
-          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between'>
-            <div>
+        <div className='space-y-3'>
+          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between gap-4'>
+            <div className='min-w-0 flex-1'>
               <span className='text-xs font-bold text-slate-800 dark:text-gray-200 block'>
                 导出全量 JSON 备份
               </span>
-              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5'>
-                将本地所有的细粒度访问日志下载为 JSON 文件
+              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5 truncate'>
+                将本地所有细粒度访问日志下载为 JSON 文件
               </span>
             </div>
             <button
               onClick={handleExportData}
-              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all'
+              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
             >
               <Download className='w-3.5 h-3.5 text-[#2563EB]' />
               <span className='whitespace-nowrap'>导出 JSON</span>
             </button>
           </div>
 
-          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between'>
-            <div>
+          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between gap-4'>
+            <div className='min-w-0 flex-1'>
               <span className='text-xs font-bold text-slate-800 dark:text-gray-200 block'>
                 导出 CSV 表格
               </span>
-              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5'>
-                将当前筛选的访问日志导出为 Excel 可读的 CSV 文件
+              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5 truncate'>
+                将当前筛选的访问日志导出为 Excel 可读 CSV
               </span>
             </div>
             <button
               onClick={handleExportCSV}
-              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all'
+              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
             >
               <Download className='w-3.5 h-3.5 text-emerald-600' />
               <span className='whitespace-nowrap'>导出 CSV</span>
             </button>
           </div>
 
-          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between'>
-            <div>
+          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between gap-4'>
+            <div className='min-w-0 flex-1'>
               <span className='text-xs font-bold text-slate-800 dark:text-gray-200 block'>
                 导入 JSON 备份历史
               </span>
-              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5'>
+              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5 truncate'>
                 从备份文件中恢复旧的历史浏览记录
               </span>
             </div>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all'
+              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-800 dark:text-gray-200 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
             >
               <Upload className='w-3.5 h-3.5 text-[#2563EB]' />
               <span className='whitespace-nowrap'>选择文件导入</span>
             </button>
           </div>
 
-          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between'>
-            <div>
+          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between gap-4'>
+            <div className='min-w-0 flex-1'>
               <span className='text-xs font-bold text-slate-800 dark:text-gray-200 block'>
                 定期清理旧历史数据
               </span>
-              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5'>
+              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5 truncate'>
                 一键擦除 30 天前的旧细粒度切页日志，释放存储
               </span>
             </div>
             <button
               onClick={handleClearOldLogs}
-              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 dark:border-neutral-800 hover:bg-amber-50 dark:hover:bg-amber-950 text-amber-700 dark:text-amber-400 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all'
+              className='px-3.5 py-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 hover:bg-amber-50 dark:hover:bg-amber-950 text-amber-700 dark:text-amber-400 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
             >
               <CalendarX className='w-3.5 h-3.5 text-amber-600' />
               <span className='whitespace-nowrap'>清理 30 天前记录</span>
             </button>
           </div>
 
-          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between'>
-            <div>
+          <div className='bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 p-4 rounded-xl flex items-center justify-between gap-4'>
+            <div className='min-w-0 flex-1'>
               <span className='text-xs font-bold text-slate-800 dark:text-gray-200 block'>
                 清空全量数据库
               </span>
-              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5'>
+              <span className='text-[11px] text-[#64748B] dark:text-gray-400 block mt-0.5 truncate'>
                 彻底擦除所有本地存储的浏览记录，不可恢复
               </span>
             </div>
             <button
               onClick={handleClearLogs}
-              className='px-3.5 py-2 bg-red-50 dark:bg-red-950 hover:bg-red-100 dark:hover:bg-red-900 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all'
+              className='px-3.5 py-2 bg-red-50 dark:bg-red-950 hover:bg-red-100 dark:hover:bg-red-900 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 font-bold text-xs rounded-xl shadow-sm flex items-center space-x-1.5 transition-all shrink-0'
             >
               <Trash2 className='w-3.5 h-3.5 text-red-600' />
               <span className='whitespace-nowrap'>清空所有数据</span>

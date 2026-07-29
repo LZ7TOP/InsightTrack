@@ -99,8 +99,8 @@ export function CustomSelect({
         className='w-full bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-900 border border-slate-200 dark:border-neutral-800 hover:border-[#2563EB]/50 text-slate-800 dark:text-gray-200 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-all duration-150 flex items-center justify-between space-x-2 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20'
       >
         <div className='flex items-center space-x-2 truncate'>
-          {icon && <span className='text-[#2563EB]'>{icon}</span>}
-          {selectedOption?.icon && <span>{selectedOption.icon}</span>}
+          {icon && <span className='text-[#2563EB] shrink-0'>{icon}</span>}
+          {selectedOption?.icon && <span className='shrink-0'>{selectedOption.icon}</span>}
           <span className='truncate'>{selectedOption ? selectedOption.label : placeholder}</span>
         </div>
         <ChevronDown

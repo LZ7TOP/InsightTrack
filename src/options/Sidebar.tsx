@@ -11,6 +11,7 @@ import {
   Info,
 } from 'lucide-react'
 import { TabType } from './utils'
+import { CONFIG } from '../config'
 
 interface SidebarProps {
   activeTab: TabType
@@ -137,7 +138,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
           {!isCollapsed ? (
             <>
               <div className='text-slate-400 dark:text-gray-500 font-medium'>
-                InsightTrack v1.1.1
+                {CONFIG.name} v{CONFIG.version}
               </div>
               <a
                 href='https://github.com/LZ7TOP'
