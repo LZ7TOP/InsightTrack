@@ -5,6 +5,8 @@ import FaviconImg from '../components/FaviconImg'
 import TooltipText from '../components/TooltipText'
 import { SiteListItem, formatMs } from './utils'
 
+type SortKey = 'active' | 'open' | 'visits' | 'focus'
+
 interface SiteListTabProps {
   siteList: SiteListItem[]
   onJumpToDetail: (domain: string) => void
@@ -19,7 +21,7 @@ const sortOptions: SelectOption[] = [
 
 export default function SiteListTab({ siteList, onJumpToDetail }: SiteListTabProps) {
   const [searchTerm, setSearchTerm] = useState('')
-  const [sortBy, setSortBy] = useState<'active' | 'open' | 'visits' | 'focus'>('active')
+  const [sortBy, setSortBy] = useState<SortKey>('active')
 
   const filteredSiteList = siteList
     .filter(
@@ -54,7 +56,7 @@ export default function SiteListTab({ siteList, onJumpToDetail }: SiteListTabPro
           <CustomSelect
             options={sortOptions}
             value={sortBy}
-            onChange={(val) => setSortBy(val as any)}
+            onChange={(val) => setSortBy(val as SortKey)}
             icon={<ArrowUpDown className='w-3.5 h-3.5' />}
             className='w-44'
           />

@@ -9,22 +9,7 @@ import {
 } from '../storage/db'
 import { DomainStats } from '../storage/types'
 import FaviconImg from '../components/FaviconImg'
-
-function formatDuration(ms: number): string {
-  if (!ms || ms <= 0) return '0秒'
-  const totalSeconds = Math.floor(ms / 1000)
-  const hours = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-
-  if (hours > 0) {
-    return `${hours}小时${minutes}分`
-  }
-  if (minutes > 0) {
-    return `${minutes}分${seconds}秒`
-  }
-  return `${seconds}秒`
-}
+import { formatDurationMs } from '../lib/format'
 
 export default function Popup() {
   const [currentDomain, setCurrentDomain] = useState<string>('')
@@ -214,7 +199,7 @@ export default function Popup() {
             <span>{isCurrentValid ? '本站活跃时间' : '全局活跃时间'}</span>
           </div>
           <div className='text-base font-bold text-slate-900 tracking-tight'>
-            {formatDuration(displayActiveMs)}
+            {formatDurationMs(displayActiveMs)}
           </div>
         </div>
 
@@ -224,7 +209,7 @@ export default function Popup() {
             <span>{isCurrentValid ? '本站驻留时间' : '全局驻留时间'}</span>
           </div>
           <div className='text-base font-bold text-slate-700 tracking-tight'>
-            {formatDuration(displayOpenMs)}
+            {formatDurationMs(displayOpenMs)}
           </div>
         </div>
       </div>
@@ -273,7 +258,7 @@ export default function Popup() {
                 todayActiveMs > 0
                   ? Math.min(100, Math.round((item.activeTimeMs / todayActiveMs) * 100))
                   : 0
-              const displayTitle = (item as any).title || item.domain
+              const displayTitle = item.title || item.domain
 
               return (
                 <div
@@ -301,7 +286,7 @@ export default function Popup() {
                         </span>
                       </div>
                       <span className='text-[#64748B] font-mono text-[11px] font-bold shrink-0 ml-2'>
-                        {formatDuration(item.activeTimeMs)}
+                        {formatDurationMs(item.activeTimeMs)}
                       </span>
                     </div>
 

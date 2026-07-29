@@ -12,6 +12,7 @@ export interface PageVisitRecord {
 
 export interface DomainStats {
   domain: string
+  title?: string
   openTimeMs: number
   activeTimeMs: number
   favIconUrl?: string
