@@ -171,6 +171,7 @@ export default function OverviewTab({
       clockIcon,
       pauseIcon,
       zapIcon,
+      isDark,
     ],
   )
 
@@ -294,6 +295,7 @@ export default function OverviewTab({
       clockIcon,
       pauseIcon,
       zapIcon,
+      isDark,
     ],
   )
 
@@ -340,7 +342,7 @@ export default function OverviewTab({
         },
       ],
     }),
-    [hourMap],
+    [hourMap, isDark],
   )
 
   return (

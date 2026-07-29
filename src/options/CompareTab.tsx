@@ -127,7 +127,7 @@ export default function CompareTab({
         },
       ],
     }),
-    [allDates, domainDailyActive, domainDailyOpen],
+    [allDates, domainDailyActive, domainDailyOpen, isDark],
   )
 
   return (
