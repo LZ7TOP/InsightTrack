@@ -44,16 +44,16 @@
 - **前后台智能识别**：精准区分前台焦点交互与后台挂机，算法毫秒级无感计算。
 - **无操作空闲检测开关**：支持选择开启或关闭（默认关闭）。开启后无交互超时（30秒 ~ 10分钟）自动暂停活跃计时；关闭时只要在前台聚焦窗口即算活跃。
 - **域名自动规范归并**：智能清洗 `www.` 前缀，支持选择是否将 `blog.github.com` 等多级子域名统一归并到主域名分析。
-- **实时工具栏角标**：扩展图标上实时高亮动态展示当前网页今日活跃时长（如 `15s` / `42m`），0秒或黑名单网页智能隐藏角标。
+- **实时工具栏角标**：扩展图标上实时高亮动态展示当前网页今日活跃时长（如 `15s` / `42m` / `2h`），0秒或黑名单网页智能隐藏角标。
 
 ### 📈 全维度数据可视化仪表盘
 
 - **概览分析大屏**：
   - 核心指标卡片（活跃时长、驻留时长、专注率 %）
-  - **全量网站使用时长对比柱状图**（单柱双色分段直观比对每个网站的实际活跃时间与挂机驻留时间）
-  - **每日整体起伏趋势折线图**
-  - **Top 10 网站占比饼图**
-  - **24 小时活跃时段分布热力柱状图**
+  - **实际活跃时间对比柱状图**（Top 10 网站横向条形对比）
+  - **挂机/后台时长对比柱状图**（Top 10 网站非交互驻留时长横向对比）
+  - **网站使用明细列表**（吸顶表头，双向对比活跃与驻留占比进度条）
+  - **24 小时活跃时段分布柱状图**
   - **域名时长排行榜**
 - **网站列表明细表**：
   - 吸顶表头（Sticky Header）与首列固定（Sticky Domain Column）
@@ -114,9 +114,10 @@
 | **前端框架**   | React 18 + TypeScript 5               |
 | **构建工具**   | Vite 5                                |
 | **样式方案**   | TailwindCSS 3                         |
-| **数据可视化** | ECharts 5 (`echarts-for-react`)       |
+| **数据可视化** | ECharts 5 (`echarts/core` 按需引入)   |
 | **图标库**     | Lucide React                          |
 | **本地存储**   | IndexedDB (`idb` 库封装)              |
+| **单元测试**   | Vitest 2                              |
 | **后台引擎**   | Service Worker (Manifest V3 后台脚本) |
 | **内容脚本**   | Content Script (网页交互行为监听)     |
 
@@ -135,9 +136,14 @@ LZ7_InsightTrack/
 ├── LOGO_BLACK.png
 ├── src/
 │   ├── background/            # Service Worker 后台脚本
-│   │   └── index.ts           # 标签页监听、时间统计引擎、角标更新、桌面通知
+│   │   └── index.ts           # 标签页监听、内存缓冲批量统计、角标缓存、每日目标通知
 │   ├── content/               # Content Script 内容脚本
 │   │   └── index.ts           # 网页交互行为监听 (鼠标移动/键盘输入/滚动)
+│   ├── lib/                   # 共享基础设施库
+│   │   ├── format.ts          # 时长与时间戳格式化
+│   │   ├── sanitize.ts        # HTML XSS 转义、CSV 公式防护与 Blob 下载
+│   │   ├── theme.ts           # 亮色/暗色/跟随系统主题与跨页同步
+│   │   └── useIsDark.ts       # 响应式暗色模式 Hook
 │   ├── popup/                 # Popup 快捷弹窗
 │   │   ├── index.html
 │   │   ├── index.tsx
@@ -145,24 +151,34 @@ LZ7_InsightTrack/
 │   ├── options/               # Options 完整仪表盘
 │   │   ├── index.html
 │   │   ├── index.tsx
-│   │   ├── Options.tsx        # 仪表盘主入口、品牌浮窗与状态编排
+│   │   ├── Options.tsx        # 仪表盘主入口、快捷键与状态编排
 │   │   ├── Sidebar.tsx        # 侧边栏导航组件与工作室品牌区域
-│   │   ├── OverviewTab.tsx    # 概览分析 Tab (指标卡片 + 折线/饼/热力图)
+│   │   ├── OverviewTab.tsx    # 概览分析 Tab (指标卡片 + 横向对比图 + 明细 + 24h分布)
 │   │   ├── SiteListTab.tsx    # 网站列表明细 Tab (固定列 + 表头吸顶)
 │   │   ├── SiteDetailTab.tsx  # 单站点深度下钻 Tab (URL 切页流水追踪)
 │   │   ├── CompareTab.tsx     # 历史跨段比对 Tab (单站点逐日柱状图)
-│   │   ├── SettingsTab.tsx    # 偏好设置 Tab (算法/目标/黑名单/备份)
-│   │   └── utils.ts           # 共享工具函数与类型定义
+│   │   ├── SettingsTab.tsx    # 偏好设置主容器
+│   │   ├── settings/          # 偏好设置模块化子卡片 (追踪/目标/黑名单/数据管理)
+│   │   ├── AboutTab.tsx       # 项目介绍 Tab
+│   │   ├── charts.ts          # 公共 ECharts Option 构建函数
+│   │   └── utils.ts           # 共享聚合函数与类型定义
 │   ├── components/            # 通用独立 UI 组件
 │   │   ├── ConfirmModal.tsx   # 毛玻璃模态确认/提示弹窗
 │   │   ├── CustomSelect.tsx   # 自定义下拉选择器
+│   │   ├── DateRangePicker.tsx# 快捷时间与自定义区间选择器
+│   │   ├── EChart.tsx         # 按需引入的轻量 ECharts 组件
+│   │   ├── EmptyState.tsx     # 空数据占位组件
+│   │   ├── ErrorBoundary.tsx  # 错误边界组件
 │   │   ├── FaviconImg.tsx     # 多源 Fallback 网站图标组件
+│   │   ├── Skeleton.tsx       # 骨架屏占位组件
 │   │   └── TooltipText.tsx    # React Portal 全局悬浮气泡提示组件
 │   ├── storage/               # 数据模型与本地存储层
-│   │   ├── db.ts              # IndexedDB CRUD 数据库封装
+│   │   ├── db.ts              # IndexedDB CRUD、批量写入、子域名归并、导入强校验
 │   │   └── types.ts           # 数据模型与 Settings 接口定义
-│   └── styles/
-│       └── index.css          # TailwindCSS 全局样式定义
+│   ├── styles/
+│   │   └── index.css          # TailwindCSS 全局样式与 Token 定义
+│   └── config.ts              # 全局配置常量
+├── vitest.config.ts           # Vitest 单元测试配置
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
@@ -195,7 +211,10 @@ npm install
 # 3. 开发构建模式
 npm run dev
 
-# 4. 生产环境构建
+# 4. 运行单元测试
+npm test
+
+# 5. 生产环境构建
 npm run build
 ```
 
