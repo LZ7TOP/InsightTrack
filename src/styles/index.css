@@ -34,6 +34,19 @@
   .bento-card {
     @apply bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800/90 rounded-[20px] shadow-sm transition-all duration-200;
   }
+
+  @keyframes dropdown-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .dropdown-fade-in {
+    animation: dropdown-fade-in 120ms ease-out;
+  }
 }
 
 /* Custom Scrollbar */

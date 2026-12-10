@@ -6,6 +6,7 @@ interface TooltipTextProps {
   className?: string
   maxWidthClass?: string
   asMonospace?: boolean
+  fullWidth?: boolean
 }
 
 export default function TooltipText({
@@ -13,14 +14,13 @@ export default function TooltipText({
   className = '',
   maxWidthClass = 'max-w-[200px]',
   asMonospace = false,
+  fullWidth = false,
 }: TooltipTextProps) {
   const [showTooltip, setShowTooltip] = useState(false)
   const [isVisible, setIsVisible] = useState(false)
-  const [coords, setCoords] = useState<{ top: number; left: number; placeAbove: boolean }>({
-    top: 0,
-    left: 0,
-    placeAbove: true,
-  })
+  const [coords, setCoords] = useState<{ top: number; left: number; placeAbove: boolean } | null>(
+    null,
+  )
   const textRef = useRef<HTMLSpanElement>(null)
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -55,6 +55,7 @@ export default function TooltipText({
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
     timeoutRef.current = setTimeout(() => {
       setShowTooltip(false)
+      setCoords(null)
     }, 180)
   }
 
@@ -65,18 +66,21 @@ export default function TooltipText({
   }, [])
 
   return (
-    <div className='relative inline-block max-w-full align-middle'>
+    <div
+      className={`relative align-middle ${fullWidth ? 'block w-full min-w-0' : 'inline-block max-w-full'}`}
+    >
       <span
         ref={textRef}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        className={`block truncate ${maxWidthClass} ${asMonospace ? 'font-mono' : ''} ${className}`}
+        className={`block truncate ${fullWidth ? 'w-full' : maxWidthClass} ${asMonospace ? 'font-mono' : ''} ${className}`}
       >
         {text}
       </span>
 
       {showTooltip &&
         text &&
+        coords &&
         createPortal(
           <div
             style={{
@@ -86,7 +90,7 @@ export default function TooltipText({
               transform: coords.placeAbove ? 'translateY(-100%)' : 'translateY(0)',
               zIndex: 99999,
             }}
-            className={`pointer-events-none transition-all duration-200 ease-out origin-bottom ${
+            className={`pointer-events-none transition-[opacity,transform] duration-150 ease-out origin-bottom ${
               isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
             }`}
             role='tooltip'

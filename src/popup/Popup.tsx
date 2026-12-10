@@ -4,7 +4,7 @@ import {
   ShieldCheck,
   ExternalLink,
   Activity,
-  Eye,
+  Zap,
   RotateCw,
   Sun,
   Moon,
@@ -263,6 +263,8 @@ export default function Popup() {
   const isCurrentValid = Boolean(currentDomain)
   const displayActiveMs = isCurrentValid ? currentDomainActiveMs : todayActiveMs
   const displayOpenMs = isCurrentValid ? currentDomainOpenMs : todayOpenMs
+  const displayFocusRate =
+    displayOpenMs > 0 ? Math.min(100, Math.round((displayActiveMs / displayOpenMs) * 100)) : 0
 
   const currentCatMeta = isCurrentValid
     ? CATEGORY_MAP[getDomainCategory(currentDomain, settingsState?.domainCategories)]
@@ -353,26 +355,30 @@ export default function Popup() {
         </div>
       </div>
 
-      {/* Overview Cards */}
-      <div className='grid grid-cols-2 gap-2.5'>
-        <div className='bg-white dark:bg-[#111827] p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm'>
-          <div className='flex items-center space-x-1.5 text-[#2563EB] text-[11px] font-bold mb-1'>
-            <Activity className='w-3.5 h-3.5' />
-            <span>{isCurrentValid ? '本站活跃时间' : '全局活跃时间'}</span>
+      {/* Hero 活跃时长卡片：主推实际活跃，弱化驻留参考 */}
+      <div className='bg-white dark:bg-[#111827] px-3.5 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3'>
+        <div className='min-w-0'>
+          <div className='flex items-center gap-1.5 text-[#2563EB] text-[11px] font-bold mb-1'>
+            <Activity className='w-3.5 h-3.5 shrink-0' />
+            <span className='whitespace-nowrap'>
+              {isCurrentValid ? '本站活跃时间' : '全局活跃时间'}
+            </span>
           </div>
-          <div className='text-base font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums'>
+          <div className='text-xl font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums leading-tight'>
             {formatDurationMs(displayActiveMs)}
           </div>
         </div>
 
-        <div className='bg-white dark:bg-[#111827] p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm'>
-          <div className='flex items-center space-x-1.5 text-[#64748B] dark:text-slate-400 text-[11px] font-bold mb-1'>
-            <Eye className='w-3.5 h-3.5' />
-            <span>{isCurrentValid ? '本站驻留时间' : '全局驻留时间'}</span>
-          </div>
-          <div className='text-base font-extrabold text-slate-700 dark:text-slate-200 tracking-tight tabular-nums'>
-            {formatDurationMs(displayOpenMs)}
-          </div>
+        <div className='flex flex-col items-end justify-center shrink-0 gap-1'>
+          <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-[#BC4800] dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60 text-[11px] font-bold tabular-nums whitespace-nowrap'>
+            <Zap className='w-3 h-3 shrink-0' />
+            专注 {displayFocusRate}%
+          </span>
+          {displayOpenMs > 0 && (
+            <span className='text-[10px] text-slate-400/80 dark:text-slate-500 tabular-nums whitespace-nowrap'>
+              驻留 {formatDurationMs(displayOpenMs)}
+            </span>
+          )}
         </div>
       </div>
 

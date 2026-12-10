@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Check, Search } from 'lucide-react'
 
@@ -46,12 +46,7 @@ export function CustomSelect({
   const [isOpen, setIsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [focusIndex, setFocusIndex] = useState(-1)
-  const [coords, setCoords] = useState<PortalCoords>({
-    top: 0,
-    left: 0,
-    width: 220,
-    placeAbove: false,
-  })
+  const [coords, setCoords] = useState<PortalCoords | null>(null)
 
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -59,8 +54,8 @@ export function CustomSelect({
 
   const selectedOption = options.find((opt) => opt.value === value)
 
-  const updatePortalPosition = useCallback(() => {
-    if (!triggerRef.current) return
+  const computePortalPosition = useCallback((): PortalCoords | null => {
+    if (!triggerRef.current) return null
     const rect = triggerRef.current.getBoundingClientRect()
     const estimatedMenuHeight = searchable ? 300 : 250
     const spaceBelow = window.innerHeight - rect.bottom
@@ -69,28 +64,48 @@ export function CustomSelect({
     const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8)
     const left = Math.min(rect.left, maxLeft)
 
-    setCoords({
-      top: placeAbove ? rect.top - 6 : rect.bottom + 6,
+    return {
+      top: placeAbove ? Math.max(8, rect.top - 6) : rect.bottom + 6,
       left: Math.max(8, left),
       width: menuWidth,
       placeAbove,
-    })
+    }
   }, [searchable, size])
+
+  const openDropdown = useCallback(() => {
+    if (usePortal) {
+      const nextCoords = computePortalPosition()
+      if (!nextCoords) return
+      setCoords(nextCoords)
+    }
+    setFocusIndex(-1)
+    setIsOpen(true)
+  }, [usePortal, computePortalPosition])
+
+  const closeDropdown = useCallback(() => {
+    setIsOpen(false)
+    setSearchQuery('')
+    setFocusIndex(-1)
+    setCoords(null)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!isOpen || !usePortal) return
+    const nextCoords = computePortalPosition()
+    if (nextCoords) {
+      setCoords(nextCoords)
+    }
+  }, [isOpen, usePortal, computePortalPosition])
 
   useEffect(() => {
     if (!isOpen) return
-    setFocusIndex(-1)
-
-    if (usePortal) {
-      updatePortalPosition()
-    }
 
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node
       const insideTrigger = containerRef.current?.contains(target)
       const insideMenu = menuRef.current?.contains(target)
       if (!insideTrigger && !insideMenu) {
-        setIsOpen(false)
+        closeDropdown()
       }
     }
 
@@ -104,7 +119,10 @@ export function CustomSelect({
       ) {
         return
       }
-      updatePortalPosition()
+      const nextCoords = computePortalPosition()
+      if (nextCoords) {
+        setCoords(nextCoords)
+      }
     }
 
     document.addEventListener('mousedown', handleClickOutside)
@@ -116,7 +134,7 @@ export function CustomSelect({
       window.removeEventListener('resize', handleReposition)
       window.removeEventListener('scroll', handleReposition, true)
     }
-  }, [isOpen, usePortal, updatePortalPosition])
+  }, [isOpen, usePortal, computePortalPosition, closeDropdown])
 
   const filteredOptions = searchable
     ? options.filter(
@@ -130,13 +148,13 @@ export function CustomSelect({
     if (!isOpen) {
       if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
-        setIsOpen(true)
+        openDropdown()
       }
       return
     }
     if (e.key === 'Escape') {
       e.preventDefault()
-      setIsOpen(false)
+      closeDropdown()
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
       setFocusIndex((prev) => Math.min(prev + 1, filteredOptions.length - 1))
@@ -148,8 +166,7 @@ export function CustomSelect({
       const opt = filteredOptions[focusIndex]
       if (opt) {
         onChange(opt.value)
-        setIsOpen(false)
-        setSearchQuery('')
+        closeDropdown()
       }
     }
   }
@@ -163,7 +180,7 @@ export function CustomSelect({
     <div
       ref={menuRef}
       style={
-        usePortal
+        usePortal && coords
           ? {
               position: 'fixed',
               left: `${coords.left}px`,
@@ -177,7 +194,7 @@ export function CustomSelect({
       }
       className={`${
         usePortal ? '' : 'absolute right-0 mt-1.5 min-w-[200px] max-w-[320px] w-full z-50'
-      } bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in duration-150`}
+      } bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden dropdown-fade-in`}
       onKeyDown={handleKeyDown}
     >
       {searchable && (
@@ -214,8 +231,7 @@ export function CustomSelect({
                 type='button'
                 onClick={() => {
                   onChange(option.value)
-                  setIsOpen(false)
-                  setSearchQuery('')
+                  closeDropdown()
                 }}
                 className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${
                   isSelected
@@ -258,7 +274,7 @@ export function CustomSelect({
       <button
         ref={triggerRef}
         type='button'
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => (isOpen ? closeDropdown() : openDropdown())}
         aria-expanded={isOpen}
         aria-haspopup='listbox'
         className={`w-full border font-bold transition-all duration-150 flex items-center justify-between gap-1.5 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 ${
@@ -283,7 +299,9 @@ export function CustomSelect({
         />
       </button>
 
-      {isOpen && (usePortal ? createPortal(menuContent, document.body) : menuContent)}
+      {isOpen &&
+        (!usePortal || coords !== null) &&
+        (usePortal ? createPortal(menuContent, document.body) : menuContent)}
     </div>
   )
 }

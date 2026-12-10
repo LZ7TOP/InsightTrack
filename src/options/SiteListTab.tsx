@@ -28,9 +28,9 @@ interface SiteListTabProps {
 
 const sortOptions: SelectOption[] = [
   { value: 'active', label: '按实际活跃时间' },
-  { value: 'open', label: '按总驻留时间' },
   { value: 'visits', label: '按访问/切换次数' },
   { value: 'focus', label: '按专注率' },
+  { value: 'open', label: '按总驻留时间 (参考)' },
 ]
 
 const categoryOptions: SelectOption[] = SITE_CATEGORIES.map((c) => ({
@@ -236,12 +236,10 @@ export default function SiteListTab({
             </span>
             <span>·</span>
             <span>
-              总驻留{' '}
-              <b className='text-slate-700 dark:text-slate-200'>{formatMs(summaryStats.open)}</b>
-            </span>
-            <span>·</span>
-            <span>
               综合专注率 <b className='text-[#BC4800] dark:text-amber-400'>{summaryStats.focus}%</b>
+            </span>
+            <span className='text-[11px] font-normal text-slate-400 dark:text-slate-500'>
+              (驻留参考 {formatMs(summaryStats.open)})
             </span>
           </div>
         </div>
@@ -250,30 +248,28 @@ export default function SiteListTab({
           <EmptyState title='暂无匹配的网站记录' />
         ) : (
           <div className='overflow-x-auto max-h-[600px] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 relative'>
-            <table className='w-full text-left text-xs border-collapse'>
+            <table className='w-full min-w-[920px] table-fixed text-left text-xs border-collapse'>
               <thead className='bg-slate-50 dark:bg-slate-900 text-[#64748B] dark:text-slate-400 font-bold sticky top-0 z-20 shadow-sm'>
                 <tr>
-                  <th className='p-3.5 sticky left-0 z-30 bg-slate-50 dark:bg-slate-900 min-w-[210px] border-b border-r border-slate-200 dark:border-slate-800'>
-                    网站图标与名称 (固定列)
+                  <th className='py-3 px-3.5 sticky left-0 z-30 bg-slate-50 dark:bg-slate-900 w-[30%] min-w-[240px] border-b border-r border-slate-200 dark:border-slate-800 whitespace-nowrap'>
+                    网站
                   </th>
-                  <th className='p-3.5 border-b border-slate-200 dark:border-slate-800'>
-                    网站域名
+                  <th className='py-3 px-3.5 border-b border-slate-200 dark:border-slate-800 w-[128px] whitespace-nowrap'>
+                    分类
                   </th>
-                  <th className='p-3.5 border-b border-slate-200 dark:border-slate-800'>分类</th>
-                  <th className='p-3.5 border-b border-slate-200 dark:border-slate-800'>
+                  <th className='py-3 px-3.5 border-b border-slate-200 dark:border-slate-800 w-[108px] whitespace-nowrap'>
                     每日限额
                   </th>
-                  <th className='p-3.5 border-b border-slate-200 dark:border-slate-800'>
-                    访问/切换次数
+                  <th className='py-3 px-3.5 border-b border-slate-200 dark:border-slate-800 w-[116px] text-right whitespace-nowrap'>
+                    访问次数
                   </th>
-                  <th className='p-3.5 border-b border-slate-200 dark:border-slate-800'>
-                    实际活跃时间
+                  <th className='py-3 px-3.5 border-b border-slate-200 dark:border-slate-800 w-[136px] text-right whitespace-nowrap'>
+                    实际活跃
                   </th>
-                  <th className='p-3.5 border-b border-slate-200 dark:border-slate-800'>
-                    总驻留时间
+                  <th className='py-3 px-3.5 border-b border-slate-200 dark:border-slate-800 w-[118px] whitespace-nowrap'>
+                    专注率
                   </th>
-                  <th className='p-3.5 border-b border-slate-200 dark:border-slate-800'>专注率</th>
-                  <th className='p-3.5 border-b border-slate-200 dark:border-slate-800 text-center'>
+                  <th className='py-3 px-3.5 border-b border-slate-200 dark:border-slate-800 w-[112px] text-center whitespace-nowrap'>
                     快捷操作
                   </th>
                 </tr>
@@ -290,27 +286,30 @@ export default function SiteListTab({
                       key={site.domain}
                       className='group hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors'
                     >
-                      {/* 标题列固定在最左侧 */}
-                      <td className='p-3.5 font-semibold text-slate-800 dark:text-slate-200 sticky left-0 z-10 bg-white dark:bg-[#111827] group-hover:bg-slate-50 dark:group-hover:bg-slate-800/90 border-r border-slate-200 dark:border-slate-800 min-w-[210px] shadow-sm'>
-                        <div className='flex items-center space-x-3'>
-                          <FaviconImg domain={site.domain} />
-                          <TooltipText
-                            text={site.title}
-                            maxWidthClass='max-w-[160px]'
-                            className='font-bold text-slate-900 dark:text-white'
+                      {/* 网站图标 + 标题 + 域名（固定列，无水平穿透） */}
+                      <td className='py-3 px-3.5 font-semibold text-slate-800 dark:text-slate-200 sticky left-0 z-10 bg-white dark:bg-[#111827] group-hover:bg-slate-50 dark:group-hover:bg-slate-800 border-r border-slate-200 dark:border-slate-800 shadow-sm align-middle'>
+                        <button
+                          type='button'
+                          onClick={() => onJumpToDetail(site.domain)}
+                          className='w-full text-left flex items-center gap-3 min-w-0'
+                        >
+                          <FaviconImg
+                            domain={site.domain}
+                            className='w-6 h-6 rounded-lg object-contain shrink-0'
                           />
-                        </div>
+                          <div className='min-w-0 flex-1'>
+                            <TooltipText
+                              text={site.title}
+                              fullWidth
+                              className='font-bold text-slate-900 dark:text-white group-hover:text-[#2563EB] transition-colors'
+                            />
+                            <span className='block text-[11px] font-mono text-slate-400 dark:text-slate-500 truncate mt-0.5'>
+                              {site.domain}
+                            </span>
+                          </div>
+                        </button>
                       </td>
-                      <td className='p-3.5 text-[#64748B]'>
-                        <span className='px-2 py-1 bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 rounded-md font-mono text-[11px] inline-block max-w-[180px]'>
-                          <TooltipText
-                            text={site.domain}
-                            maxWidthClass='max-w-[160px]'
-                            asMonospace
-                          />
-                        </span>
-                      </td>
-                      <td className='p-3.5 whitespace-nowrap'>
+                      <td className='py-3 px-3.5 whitespace-nowrap align-middle'>
                         <CustomSelect
                           usePortal
                           size='sm'
@@ -320,10 +319,10 @@ export default function SiteListTab({
                             handleChangeDomainCategory(site.domain, val as SiteCategoryId)
                           }
                           triggerClassName={`rounded-lg px-2.5 py-1 text-[11px] ${catMeta.badgeClass}`}
-                          className='w-28'
+                          className='w-[110px]'
                         />
                       </td>
-                      <td className='p-3.5 whitespace-nowrap'>
+                      <td className='py-3 px-3.5 whitespace-nowrap align-middle'>
                         <CustomSelect
                           usePortal
                           size='sm'
@@ -335,32 +334,39 @@ export default function SiteListTab({
                               ? 'rounded-lg px-2.5 py-1 text-[11px] bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800'
                               : undefined
                           }
-                          className='w-24'
+                          className='w-[92px]'
                         />
                       </td>
-                      <td className='p-3.5 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap tabular-nums'>
-                        {site.visits} 次 ({site.urlCount} 页)
+                      <td className='py-3 px-3.5 text-right whitespace-nowrap tabular-nums align-middle'>
+                        <span className='font-bold text-slate-700 dark:text-slate-300'>
+                          {site.visits} 次
+                        </span>
+                        <span className='text-[11px] text-slate-400 dark:text-slate-500 font-normal ml-1'>
+                          · {site.urlCount} 页
+                        </span>
                       </td>
-                      <td className='p-3.5 font-bold text-[#2563EB] whitespace-nowrap tabular-nums'>
-                        {formatMs(site.activeTimeMs)}
+                      <td className='py-3 px-3.5 text-right whitespace-nowrap tabular-nums align-middle'>
+                        <div className='font-bold text-[#2563EB] dark:text-blue-400'>
+                          {formatMs(site.activeTimeMs)}
+                        </div>
+                        <div className='text-[10px] text-slate-400/80 dark:text-slate-500 font-normal mt-0.5'>
+                          驻留 {formatMs(site.openTimeMs)}
+                        </div>
                       </td>
-                      <td className='p-3.5 text-[#64748B] dark:text-slate-400 font-medium whitespace-nowrap tabular-nums'>
-                        {formatMs(site.openTimeMs)}
-                      </td>
-                      <td className='p-3.5 whitespace-nowrap'>
-                        <div className='flex items-center space-x-2'>
-                          <div className='w-16 bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden'>
+                      <td className='py-3 px-3.5 whitespace-nowrap align-middle'>
+                        <div className='flex items-center gap-2'>
+                          <div className='flex-1 bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden'>
                             <div
                               className='bg-[#2563EB] h-full rounded-full'
                               style={{ width: `${site.focusRate}%` }}
                             />
                           </div>
-                          <span className='font-bold text-xs text-slate-700 dark:text-slate-300 tabular-nums'>
+                          <span className='w-9 text-right font-bold text-xs text-slate-700 dark:text-slate-300 tabular-nums'>
                             {site.focusRate}%
                           </span>
                         </div>
                       </td>
-                      <td className='p-3.5 text-center whitespace-nowrap'>
+                      <td className='py-3 px-3.5 text-center whitespace-nowrap align-middle'>
                         <div className='inline-flex items-center gap-1.5'>
                           <button
                             type='button'

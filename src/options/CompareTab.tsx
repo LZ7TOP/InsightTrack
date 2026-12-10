@@ -588,7 +588,7 @@ export default function CompareTab({
                     </span>
                   </div>
 
-                  <div className='grid grid-cols-3 gap-2 pt-1 text-xs'>
+                  <div className='grid grid-cols-3 gap-2 pt-1 text-xs items-end'>
                     <div>
                       <div className='text-[11px] text-slate-400'>活跃时长</div>
                       <div className={`font-extrabold text-sm tabular-nums ${card.accentClass}`}>
@@ -596,15 +596,15 @@ export default function CompareTab({
                       </div>
                     </div>
                     <div>
-                      <div className='text-[11px] text-slate-400'>驻留时长</div>
-                      <div className='font-bold text-sm text-slate-700 dark:text-slate-200 tabular-nums'>
-                        {formatMs(card.open)}
+                      <div className='text-[11px] text-slate-400'>专注率</div>
+                      <div className='font-bold text-sm text-[#BC4800] dark:text-amber-400 tabular-nums'>
+                        {card.focus}%
                       </div>
                     </div>
                     <div>
-                      <div className='text-[11px] text-slate-400'>专注率</div>
-                      <div className='font-bold text-sm text-slate-700 dark:text-slate-200 tabular-nums'>
-                        {card.focus}%
+                      <div className='text-[10px] text-slate-400/80'>驻留参考</div>
+                      <div className='font-medium text-xs text-slate-400 dark:text-slate-500 tabular-nums'>
+                        {formatMs(card.open)}
                       </div>
                     </div>
                   </div>

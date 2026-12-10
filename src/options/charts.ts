@@ -29,8 +29,6 @@ function buildTooltipIcons(isDark: boolean) {
   return {
     globe: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${isDark ? '#60A5FA' : '#2563EB'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
     activity: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${isDark ? '#60A5FA' : '#2563EB'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
-    clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${isDark ? '#94A3B8' : '#64748B'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
-    pause: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${isDark ? '#64748B' : '#94A3B8'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg>`,
     zap: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${isDark ? '#F97316' : '#BC4800'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
   }
 }
@@ -81,20 +79,15 @@ export function createSiteComparisonChartOption({
         </div>
         <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; min-width: 195px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: ${isDark ? '#60A5FA' : '#2563EB'}; font-weight: 600; display: flex; align-items: center; gap: 4px;">${icons.activity} 实际活跃时间</span>
-            <b style="color: ${isDark ? '#F8FAFC' : '#0F172A'}; font-family: monospace;">${formatMs(activeMs)}</b>
+            <span style="color: ${isDark ? '#60A5FA' : '#2563EB'}; font-weight: 700; display: flex; align-items: center; gap: 4px;">${icons.activity} 实际活跃时间</span>
+            <b style="color: ${isDark ? '#F8FAFC' : '#0F172A'}; font-family: monospace; font-size: 13px;">${formatMs(activeMs)}</b>
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: ${isDark ? '#94A3B8' : '#64748B'}; font-weight: 600; display: flex; align-items: center; gap: 4px;">${icons.clock} 页面驻留总时长</span>
-            <b style="color: ${isDark ? '#F8FAFC' : '#0F172A'}; font-family: monospace;">${formatMs(openMs)}</b>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: ${isDark ? '#64748B' : '#94A3B8'}; font-weight: 600; display: flex; align-items: center; gap: 4px;">${icons.pause} 挂机/后台时长</span>
-            <b style="color: ${isDark ? '#F8FAFC' : '#0F172A'}; font-family: monospace;">${formatMs(idleMs)}</b>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px; padding-top: 4px; border-top: 1px dashed ${isDark ? '#334155' : '#E2E8F0'};">
             <span style="color: ${isDark ? '#F97316' : '#BC4800'}; font-weight: 600; display: flex; align-items: center; gap: 4px;">${icons.zap} 专注率</span>
             <b style="color: ${isDark ? '#F97316' : '#BC4800'}; font-family: monospace;">${rate}%</b>
+          </div>
+          <div style="font-size: 11px; color: ${isDark ? '#64748B' : '#94A3B8'}; margin-top: 2px; padding-top: 5px; border-top: 1px dashed ${isDark ? '#334155' : '#E2E8F0'}; font-family: monospace;">
+            总驻留 ${formatMs(openMs)} · 后台 ${formatMs(idleMs)}
           </div>
         </div>`
       },
@@ -175,12 +168,13 @@ export function createTrendAreaChartOption(
         if (!list.length) return ''
         let html = `<div style="font-weight:700;font-size:12px;margin-bottom:6px;color:${isDark ? '#F8FAFC' : '#0F172A'}">${escapeHtml(String(list[0].axisValue))}</div>`
         for (const p of list) {
-          html += `<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12px;margin-top:3px;">
-            <span style="display:flex;align-items:center;gap:6px;color:${isDark ? '#CBD5E1' : '#475569'}">
+          const isOpenSeries = p.seriesName === '页面总驻留时间'
+          html += `<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:${isOpenSeries ? '11px' : '12px'};margin-top:3px;${isOpenSeries ? 'opacity:0.75;' : ''}">
+            <span style="display:flex;align-items:center;gap:6px;color:${isOpenSeries ? (isDark ? '#94A3B8' : '#64748B') : isDark ? '#CBD5E1' : '#334155'}">
               <span style="width:8px;height:8px;border-radius:9999px;background:${p.color};display:inline-block;"></span>
               ${escapeHtml(String(p.seriesName))}
             </span>
-            <b style="font-family:monospace;color:${isDark ? '#F8FAFC' : '#0F172A'}">${formatMs(p.value)}</b>
+            <b style="font-family:monospace;font-weight:${isOpenSeries ? '500' : '700'};color:${isOpenSeries ? (isDark ? '#94A3B8' : '#64748B') : isDark ? '#F8FAFC' : '#0F172A'}">${formatMs(p.value)}</b>
           </div>`
         }
         return html
@@ -188,6 +182,7 @@ export function createTrendAreaChartOption(
     },
     legend: {
       data: ['实际活跃时间', '页面总驻留时间'],
+      selected: { 实际活跃时间: true, 页面总驻留时间: false },
       top: 0,
       right: 8,
       textStyle: { color: isDark ? '#94A3B8' : '#64748B', fontSize: 11 },
@@ -240,27 +235,16 @@ export function createTrendAreaChartOption(
         type: 'line',
         smooth: true,
         symbol: 'circle',
-        symbolSize: 5,
+        symbolSize: 4,
         showSymbol: false,
         data: points.map((p) => p.openMs),
-        lineStyle: { width: 2, type: 'dashed', color: isDark ? '#64748B' : '#94A3B8' },
-        itemStyle: { color: isDark ? '#64748B' : '#94A3B8' },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              {
-                offset: 0,
-                color: isDark ? 'rgba(100, 116, 139, 0.16)' : 'rgba(148, 163, 184, 0.14)',
-              },
-              { offset: 1, color: 'rgba(148, 163, 184, 0.01)' },
-            ],
-          },
+        lineStyle: {
+          width: 1.5,
+          type: 'dashed',
+          opacity: 0.65,
+          color: isDark ? '#64748B' : '#94A3B8',
         },
+        itemStyle: { color: isDark ? '#64748B' : '#94A3B8' },
       },
     ],
   }
