@@ -29,12 +29,13 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "prepare": "husky",
     "package": "npm run build && node scripts/package.js"
   },
   "dependencies": {
     "echarts": "^5.5.0",
-    "echarts-for-react": "^3.0.2",
     "idb": "^8.0.0",
     "lucide-react": "^0.344.0",
     "react": "^18.2.0",
@@ -62,6 +63,7 @@
     "tailwindcss": "^3.4.1",
     "typescript": "^5.3.3",
     "vite": "^5.1.4",
-    "vite-plugin-static-copy": "^1.0.1"
+    "vite-plugin-static-copy": "^1.0.1",
+    "vitest": "^2.1.9"
   }
 }

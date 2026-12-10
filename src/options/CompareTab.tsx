@@ -1,17 +1,20 @@
-import { useMemo, useState } from 'react'
-import ReactECharts from 'echarts-for-react'
+import { useEffect, useMemo, useState } from 'react'
 import { GitCompare, Calendar, Activity, Zap } from 'lucide-react'
 import { PageVisitRecord } from '../storage/types'
-import { cleanDomain } from '../storage/db'
+import { normalizeDomain } from '../storage/db'
 import { CustomSelect, SelectOption } from '../components/CustomSelect'
 import FaviconImg from '../components/FaviconImg'
+import EChart from '../components/EChart'
 import { formatMs, DomainAggregation } from './utils'
+import { escapeHtml } from '../lib/sanitize'
+import { useIsDark } from '../lib/useIsDark'
 
 interface CompareTabProps {
   domainSelectOptions: SelectOption[]
   initialDomain: string
   logs: PageVisitRecord[]
   domainMap: Record<string, DomainAggregation>
+  mergeSubdomains?: boolean
 }
 
 export default function CompareTab({
@@ -19,12 +22,29 @@ export default function CompareTab({
   initialDomain,
   logs,
   domainMap,
+  mergeSubdomains = false,
 }: CompareTabProps) {
   const [compareDomain, setCompareDomain] = useState(initialDomain)
 
+  useEffect(() => {
+    const validValues = domainSelectOptions.map((o) => o.value)
+    if (validValues.length === 0) {
+      if (compareDomain !== '') setCompareDomain('')
+      return
+    }
+    if (!compareDomain || !validValues.includes(compareDomain)) {
+      setCompareDomain(validValues.includes(initialDomain) ? initialDomain : validValues[0])
+    }
+  }, [domainSelectOptions, initialDomain, compareDomain])
+
   const selectedDomainLogs = useMemo(
-    () => logs.filter((l) => cleanDomain(l.domain) === cleanDomain(compareDomain)),
-    [logs, compareDomain],
+    () =>
+      logs.filter(
+        (l) =>
+          normalizeDomain(l.domain, mergeSubdomains) ===
+          normalizeDomain(compareDomain, mergeSubdomains),
+      ),
+    [logs, compareDomain, mergeSubdomains],
   )
 
   const { allDates, domainDailyActive, domainDailyOpen, currentTitle } = useMemo(() => {
@@ -70,8 +90,7 @@ export default function CompareTab({
     }
   }, [domainDailyActive, domainDailyOpen])
 
-  const isDark =
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  const isDark = useIsDark()
 
   const singleDomainDailyComparisonChartOption = useMemo(
     () => ({
@@ -82,10 +101,10 @@ export default function CompareTab({
         borderColor: isDark ? '#404040' : '#e2e8f0',
         extraCssText: `box-shadow: 0 4px 16px ${isDark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.1)'}; border-radius: 16px; padding: 12px 16px;`,
         formatter: (params: any) => {
-          let res = `<div style="font-weight: bold; margin-bottom: 4px; color: ${isDark ? '#E2E8F0' : '#1E293B'};">日期: ${params[0].axisValue}</div>`
+          let res = `<div style="font-weight: bold; margin-bottom: 4px; color: ${isDark ? '#E2E8F0' : '#1E293B'};">日期: ${escapeHtml(String(params[0].axisValue))}</div>`
           params.forEach((p: any) => {
             res += `<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; margin-top: 2px;">
-            <span style="color: ${p.color}; font-weight: 600;">${p.marker} ${p.seriesName}</span>
+            <span style="color: ${p.color}; font-weight: 600;">${p.marker} ${escapeHtml(String(p.seriesName))}</span>
             <b style="color: ${isDark ? '#F8FAFC' : '#0F172A'}; font-family: monospace;">${formatMs(p.value)}</b>
           </div>`
           })
@@ -224,11 +243,10 @@ export default function CompareTab({
             直观观察该网站在每一天的时间波动与专注趋势
           </span>
         </div>
-        <ReactECharts
+        <EChart
           option={singleDomainDailyComparisonChartOption}
           style={{ height: '340px' }}
-          role='img'
-          aria-label='单站每日对比图'
+          ariaLabel='单站每日对比图'
         />
       </div>
     </div>

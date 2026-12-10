@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Clock, Globe, ChevronRight, ChevronDown, Activity, Zap } from 'lucide-react'
 import { PageVisitRecord } from '../storage/types'
-import { cleanDomain } from '../storage/db'
+import { normalizeDomain } from '../storage/db'
 import { SelectOption, CustomSelect } from '../components/CustomSelect'
 import TooltipText from '../components/TooltipText'
 import FaviconImg from '../components/FaviconImg'
@@ -13,6 +13,7 @@ interface SiteDetailTabProps {
   domainSelectOptions: SelectOption[]
   domainMap: Record<string, DomainAggregation>
   logs: PageVisitRecord[]
+  mergeSubdomains?: boolean
 }
 
 export default function SiteDetailTab({
@@ -21,8 +22,10 @@ export default function SiteDetailTab({
   domainSelectOptions,
   domainMap,
   logs,
+  mergeSubdomains = false,
 }: SiteDetailTabProps) {
   const [expandedUrls, setExpandedUrls] = useState<Record<string, boolean>>({})
+  const [showAllPages, setShowAllPages] = useState(false)
 
   function toggleExpandUrl(url: string) {
     setExpandedUrls((prev) => ({ ...prev, [url]: !prev[url] }))
@@ -30,8 +33,13 @@ export default function SiteDetailTab({
 
   // 按 URL 归并并记录每次切换的具体流水
   const siteLogs = useMemo(
-    () => logs.filter((l) => cleanDomain(l.domain) === selectedDomain),
-    [logs, selectedDomain],
+    () =>
+      logs.filter(
+        (l) =>
+          normalizeDomain(l.domain, mergeSubdomains) ===
+          normalizeDomain(selectedDomain, mergeSubdomains),
+      ),
+    [logs, selectedDomain, mergeSubdomains],
   )
 
   const { aggregatedPageList } = useMemo(() => {
@@ -185,28 +193,28 @@ export default function SiteDetailTab({
               </tr>
             </thead>
             <tbody className='divide-y divide-slate-100 dark:divide-neutral-900'>
-              {aggregatedPageList.slice(0, 30).map((page, idx) => {
+              {(showAllPages ? aggregatedPageList : aggregatedPageList.slice(0, 30)).map((page) => {
                 const isExpanded = !!expandedUrls[page.url]
                 const sortedSessions = [...page.sessions].sort((a, b) => b.timestamp - a.timestamp)
 
                 return (
-                  <Fragment key={idx}>
+                  <Fragment key={page.url}>
                     <tr
                       onClick={() => toggleExpandUrl(page.url)}
                       className={`group cursor-pointer transition-colors ${
                         isExpanded
                           ? 'bg-blue-50/60 dark:bg-blue-950/60'
-                          : ' hover:bg-slate-50 dark:hover:bg-neutral-800'
+                          : 'hover:bg-slate-50 dark:hover:bg-neutral-800'
                       }`}
                     >
-                      <td className='p-3 text-center text-[#64748B] dark:text-gray-400 sticky left-0 z-10 bg-white dark:bg-black group- hover:bg-slate-50 dark:hover:bg-neutral-800'>
+                      <td className='p-3 text-center text-[#64748B] dark:text-gray-400 sticky left-0 z-10 bg-white dark:bg-black group-hover:bg-slate-50 dark:group-hover:bg-neutral-800'>
                         {isExpanded ? (
                           <ChevronDown className='w-4 h-4 text-[#2563EB]' />
                         ) : (
                           <ChevronRight className='w-4 h-4 text-slate-400' />
                         )}
                       </td>
-                      <td className='p-3 font-semibold text-slate-800 dark:text-gray-200 sticky left-8 z-10 bg-white dark:bg-black group- hover:bg-slate-50 dark:hover:bg-neutral-800 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
+                      <td className='p-3 font-semibold text-slate-800 dark:text-gray-200 sticky left-8 z-10 bg-white dark:bg-black group-hover:bg-slate-50 dark:group-hover:bg-neutral-800 border-r border-slate-200 dark:border-neutral-800 min-w-[220px] shadow-sm'>
                         <TooltipText
                           text={page.title || '无标题'}
                           maxWidthClass='max-w-[200px]'
@@ -260,8 +268,11 @@ export default function SiteDetailTab({
                                     const isSessionActive = sess.activeTimeMs > 0
                                     return (
                                       <tr
-                                        key={sIdx}
-                                        className=' hover:bg-slate-50 dark:hover:bg-neutral-800'
+                                        key={
+                                          sess.id ??
+                                          `${sess.date}-${sess.hour}-${sess.timestamp}-${sIdx}`
+                                        }
+                                        className='hover:bg-slate-50 dark:hover:bg-neutral-800'
                                       >
                                         <td className='p-2 text-center text-slate-400 dark:text-gray-500 font-bold'>
                                           {sortedSessions.length - sIdx}
@@ -302,6 +313,21 @@ export default function SiteDetailTab({
             </tbody>
           </table>
         </div>
+        {aggregatedPageList.length > 30 && (
+          <div className='mt-3 flex items-center justify-between text-xs text-[#64748B] dark:text-gray-400'>
+            <span>
+              当前展示 {showAllPages ? aggregatedPageList.length : 30} / {aggregatedPageList.length}{' '}
+              个页面
+            </span>
+            <button
+              type='button'
+              onClick={() => setShowAllPages((prev) => !prev)}
+              className='px-3 py-1.5 rounded-xl font-bold bg-slate-100 dark:bg-neutral-900 hover:bg-slate-200 dark:hover:bg-neutral-800 text-slate-700 dark:text-gray-300 transition-colors'
+            >
+              {showAllPages ? '收起至前 30 条' : `展开全部 (${aggregatedPageList.length} 条)`}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

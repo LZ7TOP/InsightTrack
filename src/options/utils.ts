@@ -50,7 +50,7 @@ export function buildDomainMap(
     domainMap[domainKey].visits += 1
     domainMap[domainKey].urls.add(log.url)
 
-    if (log.title && log.title !== domainKey) {
+    if (log.title && log.title !== domainKey && log.title !== log.domain) {
       domainMap[domainKey].title = log.title
     }
   })

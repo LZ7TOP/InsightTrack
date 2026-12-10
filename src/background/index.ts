@@ -1,12 +1,15 @@
 import {
-  recordVisitTime,
+  recordVisitBatch,
   getSettings,
   isBlacklisted,
   cleanDomain,
+  normalizeDomain,
   isTrackableUrl,
   getVisitLogsByDateRange,
   getLocalDateStr,
+  VisitBatchEntry,
 } from '../storage/db'
+import { AppSettings } from '../storage/types'
 
 interface TrackingState {
   windowFocused: boolean
@@ -14,6 +17,11 @@ interface TrackingState {
   lastFlushTime: number
   lastUserActivityTime: number
 }
+
+// 超过 65 秒视为电脑休眠或 Service Worker 长时间挂起，丢弃异常跨度防虚假时长
+const MAX_FLUSH_GAP_MS = 65_000
+// 每累计 5 秒（或关键事件）批量落盘一次，大幅减少 IndexedDB 事务频率
+const PERSIST_EVERY_TICKS = 5
 
 let state: TrackingState = {
   windowFocused: true,
@@ -23,91 +31,236 @@ let state: TrackingState = {
 }
 
 const domainActiveCache = new Map<string, number>()
+const pendingDeltas = new Map<string, VisitBatchEntry>()
+let pendingTicks = 0
+let cacheDateStr = ''
+let cacheInitialized = false
+let todayTotalActiveMs = 0
 
 async function seedBadgeCache() {
   try {
     const todayStr = getLocalDateStr()
-    const logs = await getVisitLogsByDateRange(todayStr, todayStr)
+    const [logs, settings] = await Promise.all([
+      getVisitLogsByDateRange(todayStr, todayStr),
+      getSettings(),
+    ])
     domainActiveCache.clear()
+    let totalActive = 0
     logs.forEach((log) => {
-      const domain = cleanDomain(log.domain)
+      const domain = normalizeDomain(log.domain, settings.mergeSubdomains)
       const cached = domainActiveCache.get(domain) || 0
       domainActiveCache.set(domain, cached + log.activeTimeMs)
+      totalActive += log.activeTimeMs
     })
+    todayTotalActiveMs = totalActive
+    cacheDateStr = todayStr
+    cacheInitialized = true
   } catch (err) {
     console.error('Error seeding badge cache:', err)
   }
 }
 
-// 刷新并保存从 lastFlushTime 到当前时间点所有打开标签页的驻留与活跃时长
-async function flushCurrentTime() {
+// 确保 SW 唤醒或跨午夜时内存缓存已与当日 IndexedDB 同步
+async function ensureBadgeCacheReady() {
+  const todayStr = getLocalDateStr()
+  if (!cacheInitialized || cacheDateStr !== todayStr) {
+    if (cacheInitialized && cacheDateStr !== todayStr && pendingDeltas.size > 0) {
+      await persistPendingDeltas()
+    }
+    await seedBadgeCache()
+  }
+}
+
+async function syncIdleDetectionInterval() {
+  if (!chrome.idle) return
+  try {
+    const settings = await getSettings()
+    const seconds = Math.max(15, Math.round(settings.idleThresholdSeconds || 180))
+    chrome.idle.setDetectionInterval(seconds)
+  } catch (err) {
+    console.error('Error syncing idle detection interval:', err)
+  }
+}
+
+async function checkDailyGoalNotification(settings: AppSettings) {
+  if (!settings.enableDailyGoal || !settings.notifyOnGoalReached) return
+  if (!chrome.notifications) return
+
+  const goalMs = Math.max(1, settings.dailyGoalHours || 4) * 3600_000
+  if (todayTotalActiveMs < goalMs) return
+
+  const todayStr = getLocalDateStr()
+  try {
+    const stored = await new Promise<{ lastGoalNotifiedDate?: string }>((resolve) => {
+      chrome.storage.local.get(['lastGoalNotifiedDate'], (res) => {
+        if (chrome.runtime.lastError) {
+          resolve({})
+          return
+        }
+        resolve(res)
+      })
+    })
+
+    if (stored.lastGoalNotifiedDate === todayStr) return
+
+    await new Promise<void>((resolve) => {
+      chrome.storage.local.set({ lastGoalNotifiedDate: todayStr }, () => resolve())
+    })
+
+    chrome.notifications.create(`insighttrack-goal-${todayStr}`, {
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+      title: 'InsightTrack 注意力目标提醒',
+      message: `您今日网页实际活跃时长已达到设定的 ${settings.dailyGoalHours} 小时上限，建议适当休息！`,
+      priority: 1,
+    })
+  } catch (err) {
+    console.error('Error sending daily goal notification:', err)
+  }
+}
+
+function mergePendingDelta(entry: VisitBatchEntry) {
+  const existing = pendingDeltas.get(entry.url)
+  if (existing) {
+    existing.openDurationMs += entry.openDurationMs
+    existing.activeDurationMs += entry.activeDurationMs
+    if (entry.title) existing.title = entry.title
+  } else {
+    pendingDeltas.set(entry.url, { ...entry })
+  }
+}
+
+// 原子取出内存缓冲快照并以单次 IndexedDB 事务批量落盘
+async function persistPendingDeltas(settingsOverride?: AppSettings) {
+  if (pendingDeltas.size === 0) {
+    pendingTicks = 0
+    return
+  }
+
+  const snapshot = Array.from(pendingDeltas.values())
+  pendingDeltas.clear()
+  pendingTicks = 0
+
+  try {
+    await recordVisitBatch(snapshot, settingsOverride)
+  } catch (err) {
+    // 写盘失败时回合并入内存缓冲，防止时间丢失
+    for (const item of snapshot) {
+      mergePendingDelta(item)
+    }
+    throw err
+  }
+}
+
+// 采集从 lastFlushTime 到当前时间点所有打开标签页的驻留与活跃增量
+async function flushCurrentTime(persistNow = false) {
   const now = Date.now()
   const elapsedMs = now - state.lastFlushTime
   state.lastFlushTime = now
 
-  if (elapsedMs <= 0) return
+  if (elapsedMs > MAX_FLUSH_GAP_MS) {
+    // 系统休眠或 SW 挂起超时，仅落盘之前积攒的缓冲，丢弃休眠期间异常跨度
+    if (persistNow && pendingDeltas.size > 0) {
+      await persistPendingDeltas()
+    }
+    return
+  }
 
   try {
-    // 1. 查询浏览器中所有打开的标签页
-    const allTabs = await chrome.tabs.query({})
-    if (!allTabs || allTabs.length === 0) return
-
-    // 2. 查询当前正在聚焦窗口中的活跃标签页
-    const [focusedActiveTab] = await chrome.tabs.query({ active: true, currentWindow: true })
-    const focusedTabId = state.windowFocused && focusedActiveTab ? focusedActiveTab.id : null
+    await ensureBadgeCacheReady()
 
     const settings = await getSettings()
-    const idleThresholdMs = settings.idleThresholdSeconds * 1000
-    const isUserActive = settings.enableIdleDetection
-      ? state.windowFocused &&
-        state.userActiveInContent &&
-        now - state.lastUserActivityTime <= idleThresholdMs
-      : state.windowFocused
 
-    // 3. 遍历所有打开的标签页分别累加时间
-    for (const tab of allTabs) {
-      if (!tab.url || !isTrackableUrl(tab.url)) continue
+    if (elapsedMs > 0) {
+      const [allTabs, focusedTabs] = await Promise.all([
+        chrome.tabs.query({}),
+        chrome.tabs.query({ active: true, currentWindow: true }),
+      ])
 
-      let domain = ''
-      try {
-        domain = cleanDomain(new URL(tab.url).hostname)
-      } catch {
-        continue
+      const focusedActiveTab = focusedTabs[0]
+      const focusedTabId = state.windowFocused && focusedActiveTab ? focusedActiveTab.id : null
+
+      const idleThresholdMs = settings.idleThresholdSeconds * 1000
+      const isUserActive = settings.enableIdleDetection
+        ? state.windowFocused &&
+          state.userActiveInContent &&
+          now - state.lastUserActivityTime <= idleThresholdMs
+        : state.windowFocused
+
+      for (const tab of allTabs || []) {
+        if (!tab.url || !isTrackableUrl(tab.url)) continue
+
+        let rawDomain = ''
+        try {
+          rawDomain = new URL(tab.url).hostname
+        } catch {
+          continue
+        }
+
+        const cleaned = cleanDomain(rawDomain)
+        if (
+          !cleaned ||
+          isBlacklisted(cleaned, settings.blacklist) ||
+          isBlacklisted(rawDomain, settings.blacklist)
+        ) {
+          continue
+        }
+
+        const domain = normalizeDomain(rawDomain, settings.mergeSubdomains)
+        const isThisActiveTab = tab.id === focusedTabId
+
+        const openMs = elapsedMs
+        const activeMs = isThisActiveTab && isUserActive ? elapsedMs : 0
+
+        mergePendingDelta({
+          url: tab.url,
+          title: tab.title || domain,
+          openDurationMs: openMs,
+          activeDurationMs: activeMs,
+        })
+
+        if (isThisActiveTab && activeMs > 0) {
+          const cached = domainActiveCache.get(domain) || 0
+          domainActiveCache.set(domain, cached + activeMs)
+          todayTotalActiveMs += activeMs
+        }
       }
 
-      if (!domain || isBlacklisted(domain, settings.blacklist)) {
-        continue
-      }
-
-      const isThisActiveTab = tab.id === focusedTabId
-
-      // 所有打开的标签页均累加“驻留时间”
-      // 只有当前正在前台前置聚焦且有交互的标签页累加“活跃时间”
-      const openMs = elapsedMs
-      const activeMs = isThisActiveTab && isUserActive ? elapsedMs : 0
-
-      await recordVisitTime(tab.url, tab.title || domain, openMs, activeMs)
-
-      if (isThisActiveTab && activeMs > 0) {
-        const cached = domainActiveCache.get(domain) || 0
-        domainActiveCache.set(domain, cached + activeMs)
-      }
+      pendingTicks += 1
     }
+
+    if (persistNow || pendingTicks >= PERSIST_EVERY_TICKS) {
+      await persistPendingDeltas(settings)
+    }
+
+    await checkDailyGoalNotification(settings)
   } catch (err) {
     console.error('Error in flushCurrentTime:', err)
   }
 }
 
+// 串行互斥队列：确保定时器、Tab 切换、窗口聚焦与 FLUSH_NOW 不会并发写 IndexedDB
+let flushQueue: Promise<void> = Promise.resolve()
+
+function enqueueFlush(persistNow = false): Promise<void> {
+  const next = flushQueue.then(() => flushCurrentTime(persistNow))
+  flushQueue = next.catch((err) => {
+    console.error('Error in flush queue:', err)
+  })
+  return next
+}
+
 // 实时更新扩展图标在 Chrome 工具栏右上的 Badge 角标文本
 async function updateBadge() {
   try {
+    await ensureBadgeCacheReady()
     const settings = await getSettings()
     if (!settings.showBadge) {
       await chrome.action.setBadgeText({ text: '' })
       return
     }
 
-    let tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
+    const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
     let tab = tabs && tabs[0]
 
     if (!tab || !tab.url || !isTrackableUrl(tab.url)) {
@@ -122,21 +275,26 @@ async function updateBadge() {
       return
     }
 
-    let domain = ''
+    let rawDomain = ''
     try {
-      domain = cleanDomain(new URL(tab.url).hostname)
+      rawDomain = new URL(tab.url).hostname
     } catch {
       await chrome.action.setBadgeText({ text: '' })
       return
     }
 
-    if (!domain || isBlacklisted(domain, settings.blacklist)) {
+    const cleaned = cleanDomain(rawDomain)
+    if (
+      !cleaned ||
+      isBlacklisted(cleaned, settings.blacklist) ||
+      isBlacklisted(rawDomain, settings.blacklist)
+    ) {
       await chrome.action.setBadgeText({ text: '' })
       return
     }
 
+    const domain = normalizeDomain(rawDomain, settings.mergeSubdomains)
     const activeMs = domainActiveCache.get(domain) || 0
-
     const totalSec = Math.floor(activeMs / 1000)
 
     let text = ''
@@ -149,7 +307,8 @@ async function updateBadge() {
       if (mins < 60) {
         text = `${mins}m`
       } else {
-        text = '60m'
+        const hours = Math.min(99, Math.floor(mins / 60))
+        text = `${hours}h`
       }
     }
 
@@ -163,43 +322,42 @@ async function updateBadge() {
   }
 }
 
-// 每秒刷新时间并实时更新右上角 Badge 图标文字
-// 使用 setTimeout 链避免竞态条件（上一次未完成时不会触发下一次）
+// 每秒采集时间增量并更新右上角 Badge，每 5 秒批量落盘一次
 let flushTimer: ReturnType<typeof setTimeout> | null = null
 function scheduleNextFlush() {
   if (flushTimer) clearTimeout(flushTimer)
   flushTimer = setTimeout(async () => {
-    await flushCurrentTime()
+    await enqueueFlush(false)
     await updateBadge()
     scheduleNextFlush()
   }, 1000)
 }
 scheduleNextFlush()
 
-// 保底 Alarm（防休眠唤醒）
+// 保底 Alarm（防休眠唤醒并强制落盘）
 chrome.alarms.create('FLUSH_ALARM', { periodInMinutes: 1 })
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === 'FLUSH_ALARM') {
-    await flushCurrentTime()
+    await enqueueFlush(true)
     await updateBadge()
   }
 })
 
-// 监听标签页激活、更新与焦点变化
+// 监听标签页激活、更新与焦点变化（关键节点立即落盘）
 chrome.tabs.onActivated.addListener(async () => {
-  await flushCurrentTime()
+  await enqueueFlush(true)
   await updateBadge()
 })
 
 chrome.tabs.onUpdated.addListener(async (_tabId, changeInfo) => {
   if (changeInfo.url || changeInfo.status === 'complete') {
-    await flushCurrentTime()
+    await enqueueFlush(true)
     await updateBadge()
   }
 })
 
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
-  await flushCurrentTime()
+  await enqueueFlush(true)
   if (windowId === chrome.windows.WINDOW_ID_NONE) {
     state.windowFocused = false
   } else {
@@ -209,22 +367,60 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
   await updateBadge()
 })
 
-// 监听来自 Content Script / Popup 的消息
+// 监听设置变更：动态同步 idle 检测阈值、子域名归并缓存并刷新 Badge
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local' || !changes.settings) return
+  void syncIdleDetectionInterval()
+  const oldMerge = changes.settings.oldValue?.mergeSubdomains
+  const newMerge = changes.settings.newValue?.mergeSubdomains
+  if (oldMerge !== newMerge) {
+    void seedBadgeCache().then(() => updateBadge())
+  } else {
+    void updateBadge()
+  }
+})
+
+// 监听来自 Content Script / Popup / Options 的消息
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'USER_ACTIVITY') {
     state.userActiveInContent = true
     state.lastUserActivityTime = Date.now()
     return false
   } else if (message.type === 'FLUSH_NOW') {
-    flushCurrentTime().then(() => {
-      updateBadge()
-      sendResponse({ status: 'flushed' })
+    enqueueFlush(true)
+      .then(() => updateBadge())
+      .then(() => {
+        sendResponse({ status: 'flushed' })
+      })
+      .catch((err) => {
+        console.error('Error in FLUSH_NOW:', err)
+        sendResponse({ status: 'error' })
+      })
+    return true
+  } else if (message.type === 'RESET_CACHE') {
+    flushQueue = flushQueue
+      .then(async () => {
+        pendingDeltas.clear()
+        pendingTicks = 0
+        domainActiveCache.clear()
+        todayTotalActiveMs = 0
+        cacheInitialized = false
+        state.lastFlushTime = Date.now()
+        await seedBadgeCache()
+        await updateBadge()
+      })
+      .catch((err) => {
+        console.error('Error in RESET_CACHE:', err)
+      })
+    flushQueue.then(() => {
+      sendResponse({ status: 'reset' })
     })
     return true
   } else if (message.type === 'GET_CURRENT_STATUS') {
     sendResponse({
       windowFocused: state.windowFocused,
       userActive: state.userActiveInContent,
+      todayTotalActiveMs,
     })
     return false
   }
@@ -234,7 +430,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 // 结合 chrome.idle API 监听系统空闲状态
 if (chrome.idle) {
   chrome.idle.onStateChanged.addListener(async (newState) => {
-    await flushCurrentTime()
+    await enqueueFlush(true)
     if (newState === 'active') {
       state.userActiveInContent = true
       state.lastUserActivityTime = Date.now()
@@ -246,13 +442,13 @@ if (chrome.idle) {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  if (chrome.idle) chrome.idle.setDetectionInterval(180)
+  await syncIdleDetectionInterval()
   await seedBadgeCache()
-  updateBadge()
+  await updateBadge()
 })
 
 chrome.runtime.onStartup.addListener(async () => {
-  if (chrome.idle) chrome.idle.setDetectionInterval(180)
+  await syncIdleDetectionInterval()
   await seedBadgeCache()
-  updateBadge()
+  await updateBadge()
 })

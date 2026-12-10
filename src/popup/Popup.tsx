@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ShieldOff,
   ShieldCheck,
@@ -16,16 +16,20 @@ import {
   saveSettings,
   getLocalDateStr,
   cleanDomain,
+  normalizeDomain,
+  isBlacklisted as checkBlacklisted,
+  isTrackableUrl,
 } from '../storage/db'
 import { DomainStats } from '../storage/types'
 import FaviconImg from '../components/FaviconImg'
 import { formatDurationMs } from '../lib/format'
 import { PopupSkeleton } from '../components/Skeleton'
 import EmptyState from '../components/EmptyState'
-import { applyTheme } from '../lib/theme'
+import { applyTheme, watchSystemTheme } from '../lib/theme'
 
 export default function Popup() {
   const [currentDomain, setCurrentDomain] = useState<string>('')
+  const [rawHostname, setRawHostname] = useState<string>('')
   const [isBlacklisted, setIsBlacklisted] = useState<boolean>(false)
   const [todayOpenMs, setTodayOpenMs] = useState<number>(0)
   const [todayActiveMs, setTodayActiveMs] = useState<number>(0)
@@ -40,17 +44,20 @@ export default function Popup() {
     const next = darkMode === 'light' ? 'dark' : darkMode === 'dark' ? 'system' : 'light'
     setDarkMode(next)
     applyTheme(next)
+    watchSystemTheme(next)
     getSettings().then((settings) => {
       saveSettings({ ...settings, darkMode: next })
     })
   }
 
-  async function loadPopupData(showLoading = true) {
+  const loadPopupData = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true)
     try {
       const todayStr = getLocalDateStr()
-      const logs = await getVisitLogsByDateRange(todayStr, todayStr)
-      const settings = await getSettings()
+      const [logs, settings] = await Promise.all([
+        getVisitLogsByDateRange(todayStr, todayStr),
+        getSettings(),
+      ])
 
       let totalOpen = 0
       let totalActive = 0
@@ -60,7 +67,7 @@ export default function Popup() {
         totalOpen += log.openTimeMs
         totalActive += log.activeTimeMs
 
-        const domainKey = cleanDomain(log.domain)
+        const domainKey = normalizeDomain(log.domain, settings.mergeSubdomains)
         if (!domainMap[domainKey]) {
           domainMap[domainKey] = { open: 0, active: 0, title: log.title || domainKey }
         }
@@ -88,54 +95,70 @@ export default function Popup() {
       setTopDomains(sortedDomains)
 
       const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-      if (tabs[0] && tabs[0].url) {
+      if (tabs[0] && tabs[0].url && isTrackableUrl(tabs[0].url)) {
         try {
           const url = new URL(tabs[0].url)
-          const domain = cleanDomain(url.hostname)
-          setCurrentDomain(domain)
-          setIsBlacklisted(settings.blacklist.includes(domain))
-          if (domain && domainMap[domain]) {
-            setCurrentDomainActiveMs(domainMap[domain].active)
-            setCurrentDomainOpenMs(domainMap[domain].open)
+          const rawHost = cleanDomain(url.hostname)
+          const normalized = normalizeDomain(url.hostname, settings.mergeSubdomains)
+          setRawHostname(rawHost)
+          setCurrentDomain(normalized)
+          setIsBlacklisted(
+            checkBlacklisted(rawHost, settings.blacklist) ||
+              checkBlacklisted(normalized, settings.blacklist),
+          )
+          if (normalized && domainMap[normalized]) {
+            setCurrentDomainActiveMs(domainMap[normalized].active)
+            setCurrentDomainOpenMs(domainMap[normalized].open)
           } else {
             setCurrentDomainActiveMs(0)
             setCurrentDomainOpenMs(0)
           }
         } catch {
+          setRawHostname('')
           setCurrentDomain('')
           setCurrentDomainActiveMs(0)
           setCurrentDomainOpenMs(0)
         }
+      } else {
+        setRawHostname('')
+        setCurrentDomain('')
+        setCurrentDomainActiveMs(0)
+        setCurrentDomainOpenMs(0)
       }
     } catch (err) {
       console.error('Error loading popup data:', err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  function sendFlushAndLoad(showLoading = false) {
-    let loaded = false
-    const doLoad = () => {
-      if (loaded) return
-      loaded = true
-      loadPopupData(showLoading)
-    }
-    chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
-      if (chrome.runtime.lastError) {
-        console.warn('FLUSH_NOW failed:', chrome.runtime.lastError.message)
+  const sendFlushAndLoad = useCallback(
+    (showLoading = false) => {
+      let loaded = false
+      const doLoad = () => {
+        if (loaded) return
+        loaded = true
+        void loadPopupData(showLoading)
       }
-      doLoad()
-    })
-    setTimeout(doLoad, 1500)
-  }
+      chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
+        if (chrome.runtime.lastError) {
+          console.warn('FLUSH_NOW failed:', chrome.runtime.lastError.message)
+        }
+        doLoad()
+      })
+      setTimeout(doLoad, 1500)
+    },
+    [loadPopupData],
+  )
 
   useEffect(() => {
-    sendFlushAndLoad(true)
-    getSettings().then((s) => setDarkMode(s.darkMode || 'system'))
+    let cancelled = false
+    let timer: ReturnType<typeof setInterval> | null = null
 
-    let timer: NodeJS.Timeout | null = null
+    sendFlushAndLoad(true)
     getSettings().then((s) => {
+      if (cancelled) return
+      setDarkMode(s.darkMode || 'system')
       if (s.autoRefresh) {
         const intervalMs = (s.autoRefreshIntervalSeconds || 5) * 1000
         timer = setInterval(() => {
@@ -144,10 +167,22 @@ export default function Popup() {
       }
     })
 
-    return () => {
-      if (timer) clearInterval(timer)
+    const listener = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      areaName: string,
+    ) => {
+      if (areaName !== 'local' || !changes.settings?.newValue) return
+      const nextMode = changes.settings.newValue.darkMode || 'system'
+      setDarkMode(nextMode)
     }
-  }, [])
+    chrome.storage.onChanged.addListener(listener)
+
+    return () => {
+      cancelled = true
+      if (timer) clearInterval(timer)
+      chrome.storage.onChanged.removeListener(listener)
+    }
+  }, [sendFlushAndLoad])
 
   function handleRefresh() {
     setRefreshing(true)
@@ -156,18 +191,30 @@ export default function Popup() {
   }
 
   async function toggleBlacklist() {
-    if (!currentDomain) return
+    const targetHost = rawHostname || currentDomain
+    if (!targetHost) return
     const settings = await getSettings()
     let newBlacklist = [...settings.blacklist]
 
     if (isBlacklisted) {
-      newBlacklist = newBlacklist.filter((d) => cleanDomain(d) !== currentDomain)
+      newBlacklist = newBlacklist.filter((rule) => {
+        const cleanRule = cleanDomain(rule)
+        if (cleanRule.startsWith('*.')) {
+          const mainDomain = cleanRule.slice(2)
+          return !(targetHost === mainDomain || targetHost.endsWith('.' + mainDomain))
+        }
+        return !(
+          cleanRule === targetHost ||
+          cleanRule === currentDomain ||
+          targetHost.endsWith('.' + cleanRule)
+        )
+      })
     } else {
-      newBlacklist.push(currentDomain)
+      newBlacklist.push(targetHost)
     }
 
     await saveSettings({ ...settings, blacklist: newBlacklist })
-    setIsBlacklisted(!isBlacklisted)
+    setIsBlacklisted(checkBlacklisted(targetHost, newBlacklist))
   }
 
   function openDashboard() {

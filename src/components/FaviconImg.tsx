@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Globe } from 'lucide-react'
 
 interface FaviconImgProps {
@@ -23,6 +23,11 @@ export default function FaviconImg({ domain, className = 'w-5 h-5' }: FaviconImg
 
   const [sourceIndex, setSourceIndex] = useState(0)
   const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setSourceIndex(0)
+    setFailed(false)
+  }, [domain])
 
   function handleError() {
     if (sourceIndex < sources.length - 1) {

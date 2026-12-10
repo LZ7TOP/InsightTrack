@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RotateCw, CheckCircle2 } from 'lucide-react'
-import { getVisitLogsByDateRange, getSettings, getLocalDateStr, cleanDomain } from '../storage/db'
+import {
+  getVisitLogsByDateRange,
+  getSettings,
+  getLocalDateStr,
+  normalizeDomain,
+  DEFAULT_SETTINGS,
+} from '../storage/db'
 import { PageVisitRecord, AppSettings } from '../storage/types'
 import { SelectOption } from '../components/CustomSelect'
 import { SkeletonCard, SkeletonChart } from '../components/Skeleton'
@@ -16,6 +22,13 @@ import { TabType, buildDomainMap, buildSiteList, buildDomainStatsList, formatMs 
 
 import DateRangePicker, { DateRangeType } from '../components/DateRangePicker'
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+}
+
 export default function Options() {
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [dateRange, setDateRange] = useState<DateRangeType>('today')
@@ -23,51 +36,151 @@ export default function Options() {
   const [customEndDate, setCustomEndDate] = useState<string>(getLocalDateStr(new Date()))
 
   const [logs, setLogs] = useState<PageVisitRecord[]>([])
-  const [settings, setSettingsState] = useState<AppSettings>({
-    enableIdleDetection: false,
-    idleThresholdSeconds: 180,
-    blacklist: ['localhost', '127.0.0.1'],
-    mergeSubdomains: false,
-    showBadge: true,
-    enableDailyGoal: false,
-    dailyGoalHours: 4,
-    notifyOnGoalReached: true,
-    autoRefresh: true,
-    autoRefreshIntervalSeconds: 5,
-    darkMode: 'system',
-  })
+  const [settings, setSettingsState] = useState<AppSettings>(DEFAULT_SETTINGS)
+  const settingsRef = useRef<AppSettings>(settings)
+  useEffect(() => {
+    settingsRef.current = settings
+  }, [settings])
 
   const [selectedDomain, setSelectedDomain] = useState<string>('')
   const [refreshing, setRefreshing] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState<string>('')
   const [initialLoading, setInitialLoading] = useState<boolean>(true)
   const initialLoadDone = useRef(false)
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // 键盘快捷键
+  const loadData = useCallback(
+    async (loadSettings = false) => {
+      try {
+        const end = new Date()
+        const start = new Date()
+
+        let startStr = getLocalDateStr(start)
+        let endStr = getLocalDateStr(end)
+
+        if (dateRange === 'today') {
+          startStr = getLocalDateStr(start)
+          endStr = getLocalDateStr(end)
+        } else if (dateRange === '7days') {
+          start.setDate(end.getDate() - 6)
+          startStr = getLocalDateStr(start)
+          endStr = getLocalDateStr(end)
+        } else if (dateRange === '30days') {
+          start.setDate(end.getDate() - 29)
+          startStr = getLocalDateStr(start)
+          endStr = getLocalDateStr(end)
+        } else if (dateRange === 'custom') {
+          startStr = customStartDate || getLocalDateStr(start)
+          endStr = customEndDate || getLocalDateStr(end)
+          if (startStr > endStr) {
+            const tmp = startStr
+            startStr = endStr
+            endStr = tmp
+          }
+        }
+
+        const fetchedLogs = await getVisitLogsByDateRange(startStr, endStr)
+        setLogs(fetchedLogs)
+
+        let activeSettings = settingsRef.current
+        if (loadSettings) {
+          activeSettings = await getSettings()
+          setSettingsState(activeSettings)
+        }
+
+        const domains = Array.from(
+          new Set(
+            fetchedLogs.map((l) => normalizeDomain(l.domain, activeSettings.mergeSubdomains)),
+          ),
+        )
+        setSelectedDomain((prev) => (prev && domains.includes(prev) ? prev : domains[0] || ''))
+
+        if (!initialLoadDone.current) {
+          initialLoadDone.current = true
+          setInitialLoading(false)
+        }
+      } catch (err) {
+        console.error('Error loading dashboard data:', err)
+      }
+    },
+    [dateRange, customStartDate, customEndDate],
+  )
+
+  const sendFlushAndLoad = useCallback(
+    (loadSettings = false) => {
+      let loaded = false
+      const doLoad = () => {
+        if (loaded) return
+        loaded = true
+        void loadData(loadSettings)
+      }
+      chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
+        if (chrome.runtime.lastError) {
+          console.warn('FLUSH_NOW failed:', chrome.runtime.lastError.message)
+        }
+        doLoad()
+      })
+      setTimeout(doLoad, 1500)
+    },
+    [loadData],
+  )
+
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true)
+    sendFlushAndLoad(false)
+    setTimeout(() => setRefreshing(false), 300)
+  }, [sendFlushAndLoad])
+
+  // 键盘快捷键（在输入框/文本域聚焦时自动屏蔽，避免输入数字或 R 误触发）
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       const mod = e.metaKey || e.ctrlKey
       if (mod && e.shiftKey && e.key === 'I') {
         e.preventDefault()
         window.open(chrome.runtime.getURL('src/options/index.html'), '_blank')
+        return
       }
-      if (!mod && !e.shiftKey && e.key === 'r' && document.activeElement === document.body) {
+
+      if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) {
+        return
+      }
+
+      if (!mod && !e.shiftKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
         e.preventDefault()
         handleRefresh()
+        return
       }
-      if (!mod && !e.shiftKey && e.key === '1') setActiveTab('overview')
-      if (!mod && !e.shiftKey && e.key === '2') setActiveTab('site_list')
-      if (!mod && !e.shiftKey && e.key === '3') setActiveTab('site_detail')
-      if (!mod && !e.shiftKey && e.key === '4') setActiveTab('compare')
-      if (!mod && !e.shiftKey && e.key === '5') setActiveTab('settings')
+      if (!mod && !e.shiftKey && !e.altKey) {
+        if (e.key === '1') setActiveTab('overview')
+        else if (e.key === '2') setActiveTab('site_list')
+        else if (e.key === '3') setActiveTab('site_detail')
+        else if (e.key === '4') setActiveTab('compare')
+        else if (e.key === '5') setActiveTab('settings')
+      }
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [handleRefresh])
+
+  // 跨页（如 Popup 中切换暗色模式或黑名单）实时同步设置
+  useEffect(() => {
+    const listener = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      areaName: string,
+    ) => {
+      if (areaName !== 'local' || !changes.settings?.newValue) return
+      setSettingsState({ ...DEFAULT_SETTINGS, ...changes.settings.newValue })
+    }
+    chrome.storage.onChanged.addListener(listener)
+    return () => {
+      chrome.storage.onChanged.removeListener(listener)
+      if (statusTimerRef.current) clearTimeout(statusTimerRef.current)
+    }
   }, [])
 
   useEffect(() => {
     sendFlushAndLoad(true)
-  }, [dateRange, customStartDate, customEndDate])
+  }, [sendFlushAndLoad])
 
   // 定时自动刷新仪表盘数据
   useEffect(() => {
@@ -78,84 +191,7 @@ export default function Options() {
     }, intervalMs)
 
     return () => clearInterval(timer)
-  }, [
-    settings.autoRefresh,
-    settings.autoRefreshIntervalSeconds,
-    dateRange,
-    customStartDate,
-    customEndDate,
-  ])
-
-  function sendFlushAndLoad(loadSettings = false) {
-    let loaded = false
-    const doLoad = () => {
-      if (loaded) return
-      loaded = true
-      loadData(loadSettings)
-    }
-    chrome.runtime.sendMessage({ type: 'FLUSH_NOW' }, () => {
-      if (chrome.runtime.lastError) {
-        console.warn('FLUSH_NOW failed:', chrome.runtime.lastError.message)
-      }
-      doLoad()
-    })
-    setTimeout(doLoad, 1500)
-  }
-
-  async function loadData(loadSettings = false) {
-    try {
-      const end = new Date()
-      const start = new Date()
-
-      let startStr = getLocalDateStr(start)
-      let endStr = getLocalDateStr(end)
-
-      if (dateRange === 'today') {
-        startStr = getLocalDateStr(start)
-        endStr = getLocalDateStr(end)
-      } else if (dateRange === '7days') {
-        start.setDate(end.getDate() - 6)
-        startStr = getLocalDateStr(start)
-        endStr = getLocalDateStr(end)
-      } else if (dateRange === '30days') {
-        start.setDate(end.getDate() - 29)
-        startStr = getLocalDateStr(start)
-        endStr = getLocalDateStr(end)
-      } else if (dateRange === 'custom') {
-        startStr = customStartDate || getLocalDateStr(start)
-        endStr = customEndDate || getLocalDateStr(end)
-        if (startStr > endStr) {
-          const tmp = startStr
-          startStr = endStr
-          endStr = tmp
-        }
-      }
-
-      const fetchedLogs = await getVisitLogsByDateRange(startStr, endStr)
-      setLogs(fetchedLogs)
-
-      if (loadSettings) {
-        const s = await getSettings()
-        setSettingsState(s)
-      }
-
-      const domains = Array.from(new Set(fetchedLogs.map((l) => cleanDomain(l.domain))))
-      setSelectedDomain((prev) => (prev ? prev : domains.length > 0 ? domains[0] : ''))
-
-      if (!initialLoadDone.current) {
-        initialLoadDone.current = true
-        setInitialLoading(false)
-      }
-    } catch (err) {
-      console.error('Error loading dashboard data:', err)
-    }
-  }
-
-  function handleRefresh() {
-    setRefreshing(true)
-    sendFlushAndLoad(false)
-    setTimeout(() => setRefreshing(false), 300)
-  }
+  }, [settings.autoRefresh, settings.autoRefreshIntervalSeconds, sendFlushAndLoad])
 
   function handleJumpToDetail(domain: string) {
     setSelectedDomain(domain)
@@ -164,11 +200,16 @@ export default function Options() {
 
   function showFlashMessage(msg: string) {
     setStatusMessage(msg)
-    setTimeout(() => setStatusMessage(''), 3000)
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current)
+    statusTimerRef.current = setTimeout(() => setStatusMessage(''), 3000)
   }
 
-  // 聚合逻辑
-  const domainMap = useMemo(() => buildDomainMap(logs, cleanDomain), [logs])
+  // 聚合逻辑（严格遵循 mergeSubdomains 配置）
+  const domainNormalizer = useCallback(
+    (d: string) => normalizeDomain(d, settings.mergeSubdomains),
+    [settings.mergeSubdomains],
+  )
+  const domainMap = useMemo(() => buildDomainMap(logs, domainNormalizer), [logs, domainNormalizer])
   const siteList = useMemo(() => buildSiteList(domainMap), [domainMap])
   const domainStatsList = useMemo(() => buildDomainStatsList(siteList), [siteList])
 
@@ -287,6 +328,7 @@ export default function Options() {
                   domainSelectOptions={domainSelectOptions}
                   domainMap={domainMap}
                   logs={logs}
+                  mergeSubdomains={settings.mergeSubdomains}
                 />
               )}
 
@@ -296,6 +338,7 @@ export default function Options() {
                   initialDomain={selectedDomain}
                   logs={logs}
                   domainMap={domainMap}
+                  mergeSubdomains={settings.mergeSubdomains}
                 />
               )}
 

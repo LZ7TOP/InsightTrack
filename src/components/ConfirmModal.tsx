@@ -26,11 +26,12 @@ export default function ConfirmModal({
     if (!isOpen) return
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') onCancel()
-      if (e.key === 'Enter') onConfirm()
+      // 危险操作弹窗禁止按 Enter 键直接确认，避免误删数据
+      if (e.key === 'Enter' && type !== 'danger') onConfirm()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onCancel, onConfirm])
+  }, [isOpen, type, onCancel, onConfirm])
   if (!isOpen) return null
 
   const isDanger = type === 'danger'

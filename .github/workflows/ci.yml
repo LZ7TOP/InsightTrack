@@ -33,6 +33,9 @@ jobs:
       - name: TypeCheck (TypeScript)
         run: npx tsc --noEmit
 
+      - name: Run Unit Tests
+        run: npm test
+
       - name: Build Extension (Vite)
         run: npm run build
 

@@ -121,7 +121,10 @@ export function CustomSelect({
                   type='text'
                   placeholder='搜索选项...'
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value)
+                    setFocusIndex(-1)
+                  }}
                   className='w-full bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-gray-200 focus:outline-none focus:border-[#2563EB]'
                   autoFocus
                 />
@@ -135,9 +138,8 @@ export function CustomSelect({
                 无匹配结果
               </div>
             ) : (
-              filteredOptions.map((option) => {
+              filteredOptions.map((option, idx) => {
                 const isSelected = option.value === value
-                const idx = filteredOptions.indexOf(option)
                 const isFocused = idx === focusIndex
                 return (
                   <button
