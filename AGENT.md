@@ -7,7 +7,7 @@
 ## 1. 项目简介与技术栈
 
 - **项目名称**：InsightTrack（LZ7 工作室）
-- **当前版本**：`v1.1.1`
+- **当前版本**：`v2.0.0`
 - **项目定位**：基于 Chrome Manifest V3 的网页注意力与时间分析浏览器扩展。核心能力在于精准区分**「页面驻留时间 (`openTimeMs`)」**与**「实际活跃时间 (`activeTimeMs`)」**，通过多维可视化图表洞察真实浏览习惯。
 - **隐私原则**：100% 本地存储（IndexedDB + `chrome.storage.local`），零后端请求、零数据上传、不引入外部字体 CDN。
 
@@ -39,7 +39,8 @@ LZ7_InsightTrack/
 ├── changelogs/                     # 各版本发布说明（Release 工作流会自动读取对应版本文件）
 │   ├── v1.0.0.md
 │   ├── v1.1.0.md
-│   └── v1.1.1.md
+│   ├── v1.1.1.md
+│   └── v2.0.0.md
 ├── docs/                           # 项目内部文档与测试指南
 │   ├── 优化与拓展计划书.md          # 源码审查、Phase 1-10 规划与实施状态
 │   ├── 优化进度记录.md              # 已完成阶段与提交记录汇总
@@ -70,11 +71,12 @@ LZ7_InsightTrack/
 │   │   ├── db.ts                   # IndexedDB CRUD、批量事务写入、子域名归并、导入强校验与去重
 │   │   └── __tests__/domain.test.ts# 域名归并、URL 白名单、黑名单与导入校验单元测试
 │   ├── lib/
+│   │   ├── categories.ts           # 智能网站分类引擎、单站限额查询与生产力评分计算
 │   │   ├── format.ts               # formatDurationMs / formatTimestamp 时间格式化工具
 │   │   ├── sanitize.ts             # escapeHtml / escapeCsvCell / downloadBlobFile 安全工具
 │   │   ├── theme.ts                # 亮色 / 暗色 / 跟随系统主题初始化与跨页同步
 │   │   ├── useIsDark.ts            # 响应式暗色模式 Hook（MutationObserver）
-│   │   └── __tests__/              # format.test.ts / sanitize.test.ts 单元测试
+│   │   └── __tests__/              # format.test.ts / sanitize.test.ts / categories.test.ts 单元测试
 │   ├── components/                 # 通用可复用 UI 组件
 │   │   ├── ConfirmModal.tsx        # 毛玻璃模态确认框（支持 Escape；danger 禁 Enter 防误触）
 │   │   ├── CustomSelect.tsx        # 自定义下拉选择器（支持搜索、键盘导航、暗色模式）
@@ -94,16 +96,16 @@ LZ7_InsightTrack/
 │   │   ├── index.tsx               # 挂载 ErrorBoundary + 主题初始化与跨页同步
 │   │   ├── Options.tsx             # 主控容器：时间范围筛选、快捷键、自动刷新编排与状态汇总
 │   │   ├── Sidebar.tsx             # 可折叠左侧导航栏与 LZ7 工作室品牌入口
-│   │   ├── OverviewTab.tsx         # 概览分析：核心指标卡片、活跃/挂机横向对比图、明细与24h分布
-│   │   ├── SiteListTab.tsx         # 网站明细：搜索、多维度排序、固定首列与吸顶表头表格
-│   │   ├── SiteDetailTab.tsx       # 单站下钻：URL 维度汇总与可展开切页流水溯源
-│   │   ├── CompareTab.tsx          # 跨段比对：单站点按日活跃/驻留双柱状图与日均/峰值统计
+│   │   ├── OverviewTab.tsx         # Bento 概览大屏：环比 KPI、洞察与预算环、趋势面积图、分类环形图、30天热力日历
+│   │   ├── SiteListTab.tsx         # 网站明细：分类胶囊筛选、行内改分类、固定首列与快捷屏蔽
+│   │   ├── SiteDetailTab.tsx       # 单站下钻：分类/限额快捷配置、单站 24h 分布、URL 切页流水溯源
+│   │   ├── CompareTab.tsx          # 跨段比对：周期同比（今日vs昨日/7d/30d）+ 双站 PK 双模式
 │   │   ├── SettingsTab.tsx         # 偏好设置主容器（防抖自动保存 + 卸载 flush + 弹窗协调）
-│   │   ├── settings/               # 偏好设置拆分子卡片（Tracking/Goal/Blacklist/DataManagement）
+│   │   ├── settings/               # 偏好设置拆分子卡片（Tracking/Goal/SiteLimits/Blacklist/DataManagement）
 │   │   ├── AboutTab.tsx            # 项目介绍：动态版本、特性展示与隐私承诺
-│   │   ├── charts.ts               # 公共 ECharts Option 构建函数（含 XSS 转义）
-│   │   ├── utils.ts                # buildDomainMap / buildSiteList / buildDomainStatsList 与共享类型
-│   │   └── __tests__/utils.test.ts # 聚合工具单元测试
+│   │   ├── charts.ts               # 公共 ECharts Option 构建函数（趋势/环形/对比/分布，含 XSS 转义）
+│   │   ├── utils.ts                # 域名聚合、30天热力图、环比与洞察计算工具
+│   │   └── __tests__/              # utils.test.ts / analytics.test.ts 单元测试
 │   ├── styles/
 │   │   └── index.css               # Tailwind 指令、CSS 设计 Token、自定义滚动条样式
 │   └── config.ts                   # 全局配置常量（CONFIG：名称、版本、链接等）

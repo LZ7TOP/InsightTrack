@@ -133,13 +133,14 @@ export default function AboutTab() {
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5' />
               <span>
-                <strong>双维度横向对比图</strong>：Top 10 实际活跃与挂机/后台时长对照。
+                <strong>Bento 概览与智能分类</strong>：环比
+                KPI、趋势面积图、分类环形图与生产力指数。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5' />
               <span>
-                <strong>使用明细与24h分布</strong>：吸顶明细表、24小时分布与域名排行。
+                <strong>热力日历与双模式比对</strong>：30天专注热力日历、周期同比与双站 PK。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
@@ -161,7 +162,7 @@ export default function AboutTab() {
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
               <span>
-                <strong>注意力目标与提醒</strong>：每日活跃目标达标弹窗提醒。
+                <strong>单站限时与目标守护</strong>：80% 桌面预警与超限毛玻璃温和提醒。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
@@ -180,36 +181,39 @@ export default function AboutTab() {
         </div>
       </div>
 
-      {/* 🆕 v1.1.1 新增特性 */}
+      {/* 🆕 v2.0.0 重大升级亮点 */}
       <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
         <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm space-y-3'>
           <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm'>
             <Globe className='w-4 h-4 text-[#2563EB]' />
-            <span>交互体验升级</span>
+            <span>v2.0.0 界面与交互全面升级</span>
           </div>
           <ul className='text-xs text-slate-600 dark:text-gray-300 space-y-2 leading-relaxed'>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
               <span>
-                <strong>暗色模式</strong>：支持亮色/暗色/跟随系统三种主题无缝切换。
+                <strong>Apple × Linear Bento 视觉</strong>：非对称大屏布局、深空灰暗色层次与
+                tabular-nums 等宽数字。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
               <span>
-                <strong>键盘快捷键</strong>：R 键刷新数据 / 1-5 键快速切换仪表盘面板。
+                <strong>一步直达与交互联动</strong>
+                ：分段日期切换、自然周交互热力日历与图表点击下钻。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
               <span>
-                <strong>键盘导航</strong>：选择器与弹窗全面支持键盘无障碍访问操作。
+                <strong>Portal 下拉与 Popup 精修</strong>：全面替换原生下拉框，Popup
+                新增呼吸灯与目标进度条。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5' />
               <span>
-                <strong>骨架屏加载态</strong>：数据加载时展示骨架屏过渡，消除白屏等待。
+                <strong>键盘快捷键与无障碍</strong>：R 刷新 / 1-5 切换面板（自动屏蔽输入框聚焦）。
               </span>
             </li>
           </ul>
@@ -218,31 +222,34 @@ export default function AboutTab() {
         <div className=' bg-white dark:bg-black  border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm space-y-3'>
           <div className='flex items-center space-x-2 text-slate-900 dark:text-white font-bold text-sm'>
             <ShieldCheck className='w-4 h-4 text-emerald-600' />
-            <span>数据与稳定性增强</span>
+            <span>核心引擎与安全加固</span>
           </div>
           <ul className='text-xs text-slate-600 dark:text-gray-300 space-y-2 leading-relaxed'>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
               <span>
-                <strong>实时自动刷新</strong>：新增 1秒 档位，支持 1s/3s/5s/10s/30s 五级频率。
+                <strong>后台内存批写与防重入</strong>：5 秒单事务批量落盘、跨天/休眠保护与 SW
+                唤醒缓存预热。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
               <span>
-                <strong>CSV 数据导出</strong>：一键导出 CSV 格式，兼容 Excel / WPS 直接打开。
+                <strong>子域名归并与双模式比对</strong>：支持公共后缀识别归并，支持周期同比与双站
+                PK。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
               <span>
-                <strong>导入数据安全校验</strong>：导入前自动校验数据格式合法性，防止脏数据。
+                <strong>安全导出与强校验导入</strong>：Blob 全量备份、CSV 防公式注入、Tooltip XSS
+                转义。
               </span>
             </li>
             <li className='flex items-start space-x-1.5'>
               <CheckCircle2 className='w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5' />
               <span>
-                <strong>错误边界保护</strong>：组件级 ErrorBoundary 防止局部异常导致全局白屏。
+                <strong>按需打包与自动化测试</strong>：ECharts 按需瘦身与 Vitest 核心单元测试保障。
               </span>
             </li>
           </ul>
