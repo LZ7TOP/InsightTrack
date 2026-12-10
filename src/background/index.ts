@@ -10,6 +10,8 @@ import {
   VisitBatchEntry,
 } from '../storage/db'
 import { AppSettings } from '../storage/types'
+import { formatDurationMs } from '../lib/format'
+import { getSiteLimitMinutes } from '../lib/categories'
 
 interface TrackingState {
   windowFocused: boolean
@@ -22,6 +24,8 @@ interface TrackingState {
 const MAX_FLUSH_GAP_MS = 65_000
 // 每累计 5 秒（或关键事件）批量落盘一次，大幅减少 IndexedDB 事务频率
 const PERSIST_EVERY_TICKS = 5
+// 同一标签页弹出限额提醒浮层的最小冷却间隔
+const OVERLAY_COOLDOWN_MS = 10_000
 
 let state: TrackingState = {
   windowFocused: true,
@@ -37,13 +41,37 @@ let cacheDateStr = ''
 let cacheInitialized = false
 let todayTotalActiveMs = 0
 
+let cachedEnableIdleDetection = false
+let cachedIdleThresholdMs = 180_000
+
+// 单站限额守护状态（按自然日自动重置）
+let limitDateStr = ''
+const warnedLimitDomains = new Set<string>()
+const snoozedUntilMap = new Map<string, number>()
+const ignoredLimitToday = new Set<string>()
+const lastOverlaySentAt = new Map<number, number>()
+
+function ensureLimitStateForToday(todayStr: string) {
+  if (limitDateStr !== todayStr) {
+    limitDateStr = todayStr
+    warnedLimitDomains.clear()
+    snoozedUntilMap.clear()
+    ignoredLimitToday.clear()
+    lastOverlaySentAt.clear()
+  }
+}
+
 async function seedBadgeCache() {
   try {
     const todayStr = getLocalDateStr()
+    ensureLimitStateForToday(todayStr)
     const [logs, settings] = await Promise.all([
       getVisitLogsByDateRange(todayStr, todayStr),
       getSettings(),
     ])
+    cachedEnableIdleDetection = settings.enableIdleDetection
+    cachedIdleThresholdMs = Math.max(15, settings.idleThresholdSeconds || 180) * 1000
+
     domainActiveCache.clear()
     let totalActive = 0
     logs.forEach((log) => {
@@ -63,6 +91,7 @@ async function seedBadgeCache() {
 // 确保 SW 唤醒或跨午夜时内存缓存已与当日 IndexedDB 同步
 async function ensureBadgeCacheReady() {
   const todayStr = getLocalDateStr()
+  ensureLimitStateForToday(todayStr)
   if (!cacheInitialized || cacheDateStr !== todayStr) {
     if (cacheInitialized && cacheDateStr !== todayStr && pendingDeltas.size > 0) {
       await persistPendingDeltas()
@@ -72,11 +101,14 @@ async function ensureBadgeCacheReady() {
 }
 
 async function syncIdleDetectionInterval() {
-  if (!chrome.idle) return
   try {
     const settings = await getSettings()
+    cachedEnableIdleDetection = settings.enableIdleDetection
     const seconds = Math.max(15, Math.round(settings.idleThresholdSeconds || 180))
-    chrome.idle.setDetectionInterval(seconds)
+    cachedIdleThresholdMs = seconds * 1000
+    if (chrome.idle) {
+      chrome.idle.setDetectionInterval(seconds)
+    }
   } catch (err) {
     console.error('Error syncing idle detection interval:', err)
   }
@@ -119,6 +151,58 @@ async function checkDailyGoalNotification(settings: AppSettings) {
   }
 }
 
+async function checkSiteLimitGuard(
+  tabId: number | undefined,
+  rawDomain: string,
+  domain: string,
+  settings: AppSettings,
+) {
+  const limitMinutes =
+    getSiteLimitMinutes(rawDomain, settings.siteLimits) ??
+    getSiteLimitMinutes(domain, settings.siteLimits)
+  if (!limitMinutes) return
+
+  const limitMs = limitMinutes * 60_000
+  const usedMs = domainActiveCache.get(domain) || 0
+
+  // 80% 预警桌面通知（每日每站一次）
+  if (usedMs >= limitMs * 0.8 && usedMs < limitMs && !warnedLimitDomains.has(domain)) {
+    warnedLimitDomains.add(domain)
+    if (chrome.notifications) {
+      chrome.notifications.create(`insighttrack-limit-warn-${limitDateStr}-${domain}`, {
+        type: 'basic',
+        iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+        title: `即将到达 ${domain} 每日限额`,
+        message: `今日已活跃 ${formatDurationMs(usedMs)}，接近您设定的 ${limitMinutes} 分钟上限。`,
+        priority: 1,
+      })
+    }
+  }
+
+  // 100% 达到上限：网页内温和毛玻璃提醒浮层
+  if (usedMs < limitMs || !settings.enableSiteLimitOverlay || tabId === undefined) return
+  if (ignoredLimitToday.has(domain) || ignoredLimitToday.has(cleanDomain(rawDomain))) return
+
+  const now = Date.now()
+  const snoozedUntil = snoozedUntilMap.get(domain) || 0
+  if (now < snoozedUntil) return
+
+  const lastSent = lastOverlaySentAt.get(tabId) || 0
+  if (now - lastSent < OVERLAY_COOLDOWN_MS) return
+
+  lastOverlaySentAt.set(tabId, now)
+  try {
+    await chrome.tabs.sendMessage(tabId, {
+      type: 'SHOW_SITE_LIMIT_OVERLAY',
+      domain,
+      usedMs,
+      limitMs,
+    })
+  } catch {
+    // 忽略未注入或受限页面（如 Chrome 应用商店）的通信异常
+  }
+}
+
 function mergePendingDelta(entry: VisitBatchEntry) {
   const existing = pendingDeltas.get(entry.url)
   if (existing) {
@@ -144,7 +228,6 @@ async function persistPendingDeltas(settingsOverride?: AppSettings) {
   try {
     await recordVisitBatch(snapshot, settingsOverride)
   } catch (err) {
-    // 写盘失败时回合并入内存缓冲，防止时间丢失
     for (const item of snapshot) {
       mergePendingDelta(item)
     }
@@ -159,7 +242,6 @@ async function flushCurrentTime(persistNow = false) {
   state.lastFlushTime = now
 
   if (elapsedMs > MAX_FLUSH_GAP_MS) {
-    // 系统休眠或 SW 挂起超时，仅落盘之前积攒的缓冲，丢弃休眠期间异常跨度
     if (persistNow && pendingDeltas.size > 0) {
       await persistPendingDeltas()
     }
@@ -170,6 +252,10 @@ async function flushCurrentTime(persistNow = false) {
     await ensureBadgeCacheReady()
 
     const settings = await getSettings()
+    cachedEnableIdleDetection = settings.enableIdleDetection
+    cachedIdleThresholdMs = Math.max(15, settings.idleThresholdSeconds || 180) * 1000
+
+    let activeTabCheck: { tabId?: number; rawDomain: string; domain: string } | null = null
 
     if (elapsedMs > 0) {
       const [allTabs, focusedTabs] = await Promise.all([
@@ -223,6 +309,7 @@ async function flushCurrentTime(persistNow = false) {
           const cached = domainActiveCache.get(domain) || 0
           domainActiveCache.set(domain, cached + activeMs)
           todayTotalActiveMs += activeMs
+          activeTabCheck = { tabId: tab.id, rawDomain, domain }
         }
       }
 
@@ -234,6 +321,14 @@ async function flushCurrentTime(persistNow = false) {
     }
 
     await checkDailyGoalNotification(settings)
+    if (activeTabCheck) {
+      await checkSiteLimitGuard(
+        activeTabCheck.tabId,
+        activeTabCheck.rawDomain,
+        activeTabCheck.domain,
+        settings,
+      )
+    }
   } catch (err) {
     console.error('Error in flushCurrentTime:', err)
   }
@@ -343,7 +438,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
 })
 
-// 监听标签页激活、更新与焦点变化（关键节点立即落盘）
+// 监听标签页激活、更新与焦点变化
 chrome.tabs.onActivated.addListener(async () => {
   await enqueueFlush(true)
   await updateBadge()
@@ -381,7 +476,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 })
 
 // 监听来自 Content Script / Popup / Options 的消息
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'USER_ACTIVITY') {
     state.userActiveInContent = true
     state.lastUserActivityTime = Date.now()
@@ -405,6 +500,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         domainActiveCache.clear()
         todayTotalActiveMs = 0
         cacheInitialized = false
+        warnedLimitDomains.clear()
+        snoozedUntilMap.clear()
+        ignoredLimitToday.clear()
+        lastOverlaySentAt.clear()
         state.lastFlushTime = Date.now()
         await seedBadgeCache()
         await updateBadge()
@@ -416,10 +515,34 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       sendResponse({ status: 'reset' })
     })
     return true
+  } else if (message.type === 'SNOOZE_SITE_LIMIT') {
+    const dom = cleanDomain(String(message.domain || ''))
+    const mins = Math.max(1, Number(message.minutes) || 5)
+    if (dom) {
+      snoozedUntilMap.set(dom, Date.now() + mins * 60_000)
+    }
+    return false
+  } else if (message.type === 'IGNORE_SITE_LIMIT_TODAY') {
+    const dom = cleanDomain(String(message.domain || ''))
+    if (dom) {
+      ignoredLimitToday.add(dom)
+    }
+    return false
+  } else if (message.type === 'CLOSE_CURRENT_TAB') {
+    if (sender.tab?.id !== undefined) {
+      chrome.tabs.remove(sender.tab.id).catch(() => {})
+    }
+    return false
   } else if (message.type === 'GET_CURRENT_STATUS') {
+    const now = Date.now()
+    const isIdle =
+      !state.windowFocused ||
+      (cachedEnableIdleDetection &&
+        (!state.userActiveInContent || now - state.lastUserActivityTime > cachedIdleThresholdMs))
     sendResponse({
       windowFocused: state.windowFocused,
       userActive: state.userActiveInContent,
+      isIdle,
       todayTotalActiveMs,
     })
     return false

@@ -12,6 +12,7 @@ import ConfirmModal from '../components/ConfirmModal'
 import { downloadBlobFile, escapeCsvCell } from '../lib/sanitize'
 import TrackingSettingsCard from './settings/TrackingSettingsCard'
 import GoalSettingsCard from './settings/GoalSettingsCard'
+import SiteLimitsCard from './settings/SiteLimitsCard'
 import BlacklistCard from './settings/BlacklistCard'
 import DataManagementCard from './settings/DataManagementCard'
 
@@ -317,6 +318,13 @@ export default function SettingsTab({
 
       <TrackingSettingsCard settings={settings} onUpdateField={updateField} />
       <GoalSettingsCard settings={settings} onUpdateField={updateField} />
+      <SiteLimitsCard
+        siteLimits={settings.siteLimits || {}}
+        enableSiteLimitOverlay={settings.enableSiteLimitOverlay ?? true}
+        onToggleOverlay={(val) => updateField('enableSiteLimitOverlay', val)}
+        onSiteLimitsChange={(next) => updateField('siteLimits', next)}
+        onFlashMessage={onFlashMessage}
+      />
       <BlacklistCard
         blacklist={settings.blacklist}
         onBlacklistChange={(next) => updateField('blacklist', next)}

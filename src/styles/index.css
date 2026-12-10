@@ -6,16 +6,33 @@
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
   --color-primary-light: #3b82f6;
-  --color-bg: #f0f2f8;
+  --color-bg: #f4f6fb;
+  --color-surface: #ffffff;
   --color-text-secondary: #64748b;
-  --color-border: #e2e8f0;
+  --color-border: #e5e7eb;
   --color-warning: #bc4800;
   --color-success: #059669;
 }
 
+.dark {
+  --color-bg: #0b0f19;
+  --color-surface: #111827;
+  --color-border: #1f2937;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased font-sans dark:bg-black dark:text-white;
+    @apply bg-[#F4F6FB] text-slate-900 antialiased font-sans dark:bg-[#0B0F19] dark:text-slate-100;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bento-card {
+    @apply bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800/90 rounded-[20px] shadow-sm transition-all duration-200;
   }
 }
 
@@ -35,7 +52,7 @@
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: #334155;
 }
 
 ::-webkit-scrollbar-thumb:hover {

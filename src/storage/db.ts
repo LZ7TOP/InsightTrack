@@ -115,6 +115,44 @@ export function getLocalDateStr(date: Date = new Date()): string {
   return `${year}-${month}-${day}`
 }
 
+// 解析本地 YYYY-MM-DD 字符串为 Date（避免 UTC 偏移导致差一天）
+export function parseLocalDateStr(dateStr: string): Date {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1)
+}
+
+// 计算相对基准日期偏移指定天数后的 YYYY-MM-DD
+export function getDateOffsetStr(baseDateStr: string, offsetDays: number): string {
+  const date = parseLocalDateStr(baseDateStr)
+  date.setDate(date.getDate() + offsetDays)
+  return getLocalDateStr(date)
+}
+
+// 获取与当前筛选区间等长的上一周期起止日期
+export function getPreviousDateRange(
+  startStr: string,
+  endStr: string,
+): { prevStart: string; prevEnd: string } {
+  const start = parseLocalDateStr(startStr)
+  const end = parseLocalDateStr(endStr)
+  const spanDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1)
+  const prevEnd = getDateOffsetStr(startStr, -1)
+  const prevStart = getDateOffsetStr(prevEnd, -(spanDays - 1))
+  return { prevStart, prevEnd }
+}
+
+// 获取最近 N 天（含今天或指定截止日）的起止日期
+export function getLastNDaysRange(
+  days: number,
+  endDateStr: string = getLocalDateStr(),
+): { start: string; end: string } {
+  const clamped = Math.max(1, Math.round(days))
+  return {
+    start: getDateOffsetStr(endDateStr, -(clamped - 1)),
+    end: endDateStr,
+  }
+}
+
 // 判断 URL 是否可被追踪（仅允许 http/https 网页）
 export function isTrackableUrl(url: string): boolean {
   if (!url) return false
@@ -380,6 +418,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoRefresh: true,
   autoRefreshIntervalSeconds: 5,
   darkMode: 'system',
+  domainCategories: {},
+  siteLimits: {},
+  enableSiteLimitOverlay: true,
 }
 
 export async function getSettings(): Promise<AppSettings> {

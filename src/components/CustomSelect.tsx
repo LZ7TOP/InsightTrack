@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown, Check, Search } from 'lucide-react'
 
 export interface SelectOption {
@@ -6,6 +7,7 @@ export interface SelectOption {
   label: string
   subLabel?: string
   badge?: string
+  dotColor?: string
   icon?: React.ReactNode
 }
 
@@ -16,7 +18,17 @@ interface CustomSelectProps {
   placeholder?: string
   searchable?: boolean
   className?: string
+  triggerClassName?: string
+  size?: 'sm' | 'md'
+  usePortal?: boolean
   icon?: React.ReactNode
+}
+
+interface PortalCoords {
+  top: number
+  left: number
+  width: number
+  placeAbove: boolean
 }
 
 export function CustomSelect({
@@ -26,26 +38,85 @@ export function CustomSelect({
   placeholder = '请选择',
   searchable = false,
   className = '',
+  triggerClassName = '',
+  size = 'md',
+  usePortal = true,
   icon,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [focusIndex, setFocusIndex] = useState(-1)
+  const [coords, setCoords] = useState<PortalCoords>({
+    top: 0,
+    left: 0,
+    width: 220,
+    placeAbove: false,
+  })
+
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   const selectedOption = options.find((opt) => opt.value === value)
+
+  const updatePortalPosition = useCallback(() => {
+    if (!triggerRef.current) return
+    const rect = triggerRef.current.getBoundingClientRect()
+    const estimatedMenuHeight = searchable ? 300 : 250
+    const spaceBelow = window.innerHeight - rect.bottom
+    const placeAbove = spaceBelow < estimatedMenuHeight && rect.top > spaceBelow
+    const menuWidth = Math.max(rect.width, size === 'sm' ? 148 : 200)
+    const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8)
+    const left = Math.min(rect.left, maxLeft)
+
+    setCoords({
+      top: placeAbove ? rect.top - 6 : rect.bottom + 6,
+      left: Math.max(8, left),
+      width: menuWidth,
+      placeAbove,
+    })
+  }, [searchable, size])
 
   useEffect(() => {
     if (!isOpen) return
     setFocusIndex(-1)
+
+    if (usePortal) {
+      updatePortalPosition()
+    }
+
     function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      const insideTrigger = containerRef.current?.contains(target)
+      const insideMenu = menuRef.current?.contains(target)
+      if (!insideTrigger && !insideMenu) {
         setIsOpen(false)
       }
     }
+
+    function handleReposition(event: Event) {
+      if (!usePortal) return
+      // 忽略菜单内部滚动
+      if (
+        menuRef.current &&
+        event.target instanceof Node &&
+        menuRef.current.contains(event.target)
+      ) {
+        return
+      }
+      updatePortalPosition()
+    }
+
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [isOpen])
+    window.addEventListener('resize', handleReposition)
+    window.addEventListener('scroll', handleReposition, true)
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      window.removeEventListener('resize', handleReposition)
+      window.removeEventListener('scroll', handleReposition, true)
+    }
+  }, [isOpen, usePortal, updatePortalPosition])
 
   const filteredOptions = searchable
     ? options.filter(
@@ -83,98 +154,136 @@ export function CustomSelect({
     }
   }
 
+  const isSmall = size === 'sm'
+  const defaultTriggerStyle = isSmall
+    ? 'bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg px-2.5 py-1 text-[11px]'
+    : 'bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-[#2563EB]/50 text-slate-800 dark:text-slate-100 rounded-xl px-3.5 py-2 text-xs shadow-sm'
+
+  const menuContent = (
+    <div
+      ref={menuRef}
+      style={
+        usePortal
+          ? {
+              position: 'fixed',
+              left: `${coords.left}px`,
+              top: `${coords.top}px`,
+              width: `${coords.width}px`,
+              maxWidth: '320px',
+              transform: coords.placeAbove ? 'translateY(-100%)' : 'translateY(0)',
+              zIndex: 99999,
+            }
+          : undefined
+      }
+      className={`${
+        usePortal ? '' : 'absolute right-0 mt-1.5 min-w-[200px] max-w-[320px] w-full z-50'
+      } bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in duration-150`}
+      onKeyDown={handleKeyDown}
+    >
+      {searchable && (
+        <div className='p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70'>
+          <div className='relative'>
+            <Search className='w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2' />
+            <input
+              type='text'
+              placeholder='搜索选项...'
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value)
+                setFocusIndex(-1)
+              }}
+              className='w-full bg-white dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#2563EB]'
+              autoFocus
+            />
+          </div>
+        </div>
+      )}
+
+      <div className='max-h-60 overflow-y-auto p-1.5 space-y-0.5' role='listbox'>
+        {filteredOptions.length === 0 ? (
+          <div className='text-center py-4 text-xs text-slate-400 dark:text-slate-500'>
+            无匹配结果
+          </div>
+        ) : (
+          filteredOptions.map((option, idx) => {
+            const isSelected = option.value === value
+            const isFocused = idx === focusIndex
+            return (
+              <button
+                key={option.value}
+                type='button'
+                onClick={() => {
+                  onChange(option.value)
+                  setIsOpen(false)
+                  setSearchQuery('')
+                }}
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${
+                  isSelected
+                    ? 'bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-900/40 dark:text-blue-300'
+                    : isFocused
+                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-100'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <div className='flex items-center space-x-2 truncate'>
+                  {option.dotColor && (
+                    <span
+                      className='w-2 h-2 rounded-full shrink-0'
+                      style={{ backgroundColor: option.dotColor }}
+                    />
+                  )}
+                  {option.icon && <span className='shrink-0'>{option.icon}</span>}
+                  <span className='truncate'>{option.label}</span>
+                  {option.subLabel && (
+                    <span className='text-[10px] text-slate-400 dark:text-slate-500 font-normal'>
+                      ({option.subLabel})
+                    </span>
+                  )}
+                </div>
+                {isSelected && <Check className='w-3.5 h-3.5 text-[#2563EB] shrink-0 ml-2' />}
+              </button>
+            )
+          })
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <div
       ref={containerRef}
       className={`relative inline-block text-left ${className}`}
       onKeyDown={handleKeyDown}
-      tabIndex={0}
     >
-      {/* 触发按钮 Trigger */}
       <button
+        ref={triggerRef}
         type='button'
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup='listbox'
-        className='w-full bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-800 border border-slate-200 dark:border-neutral-800 hover:border-[#2563EB]/50 text-slate-800 dark:text-gray-200 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-all duration-150 flex items-center justify-between space-x-2 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20'
+        className={`w-full border font-bold transition-all duration-150 flex items-center justify-between gap-1.5 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 ${
+          triggerClassName || defaultTriggerStyle
+        }`}
       >
-        <div className='flex items-center space-x-2 truncate'>
+        <div className='flex items-center space-x-1.5 truncate'>
           {icon && <span className='text-[#2563EB] shrink-0'>{icon}</span>}
+          {selectedOption?.dotColor && (
+            <span
+              className='w-2 h-2 rounded-full shrink-0'
+              style={{ backgroundColor: selectedOption.dotColor }}
+            />
+          )}
           {selectedOption?.icon && <span className='shrink-0'>{selectedOption.icon}</span>}
           <span className='truncate'>{selectedOption ? selectedOption.label : placeholder}</span>
         </div>
         <ChevronDown
-          className={`w-4 h-4 text-[#64748B] transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-[#2563EB]' : ''
+          className={`${isSmall ? 'w-3 h-3' : 'w-4 h-4'} opacity-70 shrink-0 transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
           }`}
         />
       </button>
 
-      {/* 浮动下拉菜单 Menu */}
-      {isOpen && (
-        <div className='absolute right-0 mt-1.5 min-w-[220px] max-w-[320px] w-full bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150'>
-          {searchable && (
-            <div className='p-2 border-b border-slate-100 dark:border-neutral-900 bg-slate-50/50 dark:bg-neutral-950/50'>
-              <div className='relative'>
-                <Search className='w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2' />
-                <input
-                  type='text'
-                  placeholder='搜索选项...'
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value)
-                    setFocusIndex(-1)
-                  }}
-                  className='w-full bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-gray-200 focus:outline-none focus:border-[#2563EB]'
-                  autoFocus
-                />
-              </div>
-            </div>
-          )}
-
-          <div className='max-h-60 overflow-y-auto p-1.5 space-y-0.5' role='listbox'>
-            {filteredOptions.length === 0 ? (
-              <div className='text-center py-4 text-xs text-slate-400 dark:text-gray-500'>
-                无匹配结果
-              </div>
-            ) : (
-              filteredOptions.map((option, idx) => {
-                const isSelected = option.value === value
-                const isFocused = idx === focusIndex
-                return (
-                  <button
-                    key={option.value}
-                    type='button'
-                    onClick={() => {
-                      onChange(option.value)
-                      setIsOpen(false)
-                      setSearchQuery('')
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors ${
-                      isSelected
-                        ? 'bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-900/50 dark:text-blue-300'
-                        : isFocused
-                          ? 'bg-slate-100 dark:bg-neutral-900 text-slate-700 dark:text-gray-200'
-                          : 'text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-neutral-700'
-                    }`}
-                  >
-                    <div className='flex items-center space-x-2 truncate'>
-                      {option.icon && <span>{option.icon}</span>}
-                      <span className='truncate'>{option.label}</span>
-                      {option.subLabel && (
-                        <span className='text-[10px] text-slate-400 dark:text-gray-500 font-normal'>
-                          ({option.subLabel})
-                        </span>
-                      )}
-                    </div>
-                    {isSelected && <Check className='w-3.5 h-3.5 text-[#2563EB] shrink-0 ml-2' />}
-                  </button>
-                )
-              })
-            )}
-          </div>
-        </div>
-      )}
+      {isOpen && (usePortal ? createPortal(menuContent, document.body) : menuContent)}
     </div>
   )
 }

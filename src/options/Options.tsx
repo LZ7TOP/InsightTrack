@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { RotateCw, CheckCircle2 } from 'lucide-react'
+import { RotateCw, CheckCircle2, Sun, Moon, Monitor } from 'lucide-react'
 import {
   getVisitLogsByDateRange,
   getSettings,
+  saveSettings,
   getLocalDateStr,
+  getPreviousDateRange,
+  getLastNDaysRange,
   normalizeDomain,
   DEFAULT_SETTINGS,
 } from '../storage/db'
-import { PageVisitRecord, AppSettings } from '../storage/types'
+import { PageVisitRecord, AppSettings, SiteCategoryId } from '../storage/types'
 import { SelectOption } from '../components/CustomSelect'
 import { SkeletonCard, SkeletonChart } from '../components/Skeleton'
+import { applyTheme, watchSystemTheme } from '../lib/theme'
 
 import Sidebar from './Sidebar'
 import OverviewTab from './OverviewTab'
@@ -22,6 +26,15 @@ import { TabType, buildDomainMap, buildSiteList, buildDomainStatsList, formatMs 
 
 import DateRangePicker, { DateRangeType } from '../components/DateRangePicker'
 
+const VALID_TABS: TabType[] = [
+  'overview',
+  'site_list',
+  'site_detail',
+  'compare',
+  'about',
+  'settings',
+]
+
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   if (target.isContentEditable) return true
@@ -30,19 +43,39 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export default function Options() {
-  const [activeTab, setActiveTab] = useState<TabType>('overview')
+  const initialQuery = useMemo(() => {
+    const params = new URLSearchParams(window.location.search)
+    const tabParam = params.get('tab') as TabType | null
+    const domainParam = params.get('domain') || ''
+    return {
+      tab: tabParam && VALID_TABS.includes(tabParam) ? tabParam : ('overview' as TabType),
+      domain: domainParam,
+    }
+  }, [])
+
+  const [activeTab, setActiveTab] = useState<TabType>(initialQuery.tab)
   const [dateRange, setDateRange] = useState<DateRangeType>('today')
   const [customStartDate, setCustomStartDate] = useState<string>(getLocalDateStr(new Date()))
   const [customEndDate, setCustomEndDate] = useState<string>(getLocalDateStr(new Date()))
+  const [activeRange, setActiveRange] = useState<{ start: string; end: string }>({
+    start: getLocalDateStr(new Date()),
+    end: getLocalDateStr(new Date()),
+  })
 
   const [logs, setLogs] = useState<PageVisitRecord[]>([])
+  const [prevLogs, setPrevLogs] = useState<PageVisitRecord[]>([])
+  const [heatmapLogs, setHeatmapLogs] = useState<PageVisitRecord[]>([])
   const [settings, setSettingsState] = useState<AppSettings>(DEFAULT_SETTINGS)
   const settingsRef = useRef<AppSettings>(settings)
   useEffect(() => {
     settingsRef.current = settings
   }, [settings])
 
-  const [selectedDomain, setSelectedDomain] = useState<string>('')
+  const [selectedDomain, setSelectedDomain] = useState<string>(initialQuery.domain)
+  const [siteListCategoryFilter, setSiteListCategoryFilter] = useState<'all' | SiteCategoryId>(
+    'all',
+  )
+  const requestedDomainRef = useRef<string>(initialQuery.domain)
   const [refreshing, setRefreshing] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState<string>('')
   const [initialLoading, setInitialLoading] = useState<boolean>(true)
@@ -79,8 +112,20 @@ export default function Options() {
           }
         }
 
-        const fetchedLogs = await getVisitLogsByDateRange(startStr, endStr)
+        setActiveRange({ start: startStr, end: endStr })
+
+        const { prevStart, prevEnd } = getPreviousDateRange(startStr, endStr)
+        const last30 = getLastNDaysRange(30)
+
+        const [fetchedLogs, fetchedPrevLogs, fetchedHeatmapLogs] = await Promise.all([
+          getVisitLogsByDateRange(startStr, endStr),
+          getVisitLogsByDateRange(prevStart, prevEnd),
+          getVisitLogsByDateRange(last30.start, last30.end),
+        ])
+
         setLogs(fetchedLogs)
+        setPrevLogs(fetchedPrevLogs)
+        setHeatmapLogs(fetchedHeatmapLogs)
 
         let activeSettings = settingsRef.current
         if (loadSettings) {
@@ -93,7 +138,18 @@ export default function Options() {
             fetchedLogs.map((l) => normalizeDomain(l.domain, activeSettings.mergeSubdomains)),
           ),
         )
-        setSelectedDomain((prev) => (prev && domains.includes(prev) ? prev : domains[0] || ''))
+        const requested = requestedDomainRef.current
+        if (requested) {
+          const normalizedReq = normalizeDomain(requested, activeSettings.mergeSubdomains)
+          requestedDomainRef.current = ''
+          if (domains.includes(normalizedReq)) {
+            setSelectedDomain(normalizedReq)
+          } else {
+            setSelectedDomain(domains[0] || '')
+          }
+        } else {
+          setSelectedDomain((prev) => (prev && domains.includes(prev) ? prev : domains[0] || ''))
+        }
 
         if (!initialLoadDone.current) {
           initialLoadDone.current = true
@@ -198,10 +254,49 @@ export default function Options() {
     setActiveTab('site_detail')
   }
 
+  function handleJumpToCategory(categoryId: SiteCategoryId) {
+    setSiteListCategoryFilter(categoryId)
+    setActiveTab('site_list')
+  }
+
+  function handleSelectSingleDate(dateStr: string) {
+    setDateRange('custom')
+    setCustomStartDate(dateStr)
+    setCustomEndDate(dateStr)
+    showFlashMessage(`已切换至 ${dateStr} 单日数据`)
+  }
+
   function showFlashMessage(msg: string) {
     setStatusMessage(msg)
     if (statusTimerRef.current) clearTimeout(statusTimerRef.current)
     statusTimerRef.current = setTimeout(() => setStatusMessage(''), 3000)
+  }
+
+  const handlePatchSettings = useCallback(
+    async (patch: Partial<AppSettings>, flashMsg?: string) => {
+      const next = { ...settingsRef.current, ...patch }
+      setSettingsState(next)
+      await saveSettings(next)
+      if (flashMsg) {
+        showFlashMessage(flashMsg)
+      }
+    },
+    [],
+  )
+
+  function cycleThemeMode() {
+    const cur = settings.darkMode || 'system'
+    const next = cur === 'light' ? 'dark' : cur === 'dark' ? 'system' : 'light'
+    applyTheme(next)
+    watchSystemTheme(next)
+    void handlePatchSettings(
+      { darkMode: next },
+      next === 'dark'
+        ? '已切换至暗色模式'
+        : next === 'light'
+          ? '已切换至亮色模式'
+          : '已设为跟随系统主题',
+    )
   }
 
   // 聚合逻辑（严格遵循 mergeSubdomains 配置）
@@ -233,15 +328,18 @@ export default function Options() {
     [totalActiveMs, totalOpenMs],
   )
 
+  const showGlobalDatePicker =
+    activeTab === 'overview' || activeTab === 'site_list' || activeTab === 'site_detail'
+
   return (
-    <div className='flex h-screen bg-[#F0F2F8] dark:bg-black text-slate-800 dark:text-gray-200 font-sans overflow-hidden'>
+    <div className='flex h-screen bg-[#F4F6FB] dark:bg-[#0B0F19] text-slate-800 dark:text-slate-100 font-sans overflow-hidden'>
       {/* 模块化 Sidebar 组件 */}
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
       {/* 右侧主内容区 */}
       <main className='flex-1 overflow-y-auto relative flex flex-col'>
         {/* 固定吸顶 Header & 时间筛选工具栏 */}
-        <header className='sticky top-0 z-30 bg-[#F0F2F8]/95 dark:bg-black/95 backdrop-blur-md px-8 py-5 border-b border-slate-200/60 dark:border-neutral-800 flex items-center justify-between shadow-sm shrink-0 mb-6'>
+        <header className='sticky top-0 z-30 bg-[#F4F6FB]/90 dark:bg-[#0B0F19]/90 backdrop-blur-md px-8 py-4 border-b border-slate-200/70 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-4 shrink-0 mb-6'>
           <div>
             <h2 className='text-2xl font-bold text-slate-900 dark:text-white tracking-tight'>
               {activeTab === 'overview' && '概览分析'}
@@ -251,41 +349,64 @@ export default function Options() {
               {activeTab === 'about' && '项目介绍'}
               {activeTab === 'settings' && '偏好设置'}
             </h2>
-            <p className='text-xs font-semibold text-[#64748B] dark:text-gray-400 mt-1'>
+            <p className='text-xs font-semibold text-[#64748B] dark:text-slate-400 mt-0.5'>
               InsightTrack · 洞察真实注意力分配 · R 刷新 · 1-5 切换面板
             </p>
           </div>
 
-          <div className='flex items-center space-x-3'>
+          <div className='flex flex-wrap items-center gap-2.5'>
             {statusMessage && (
-              <div className='flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-bold animate-in fade-in duration-200'>
+              <div className='flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-bold animate-in fade-in duration-200'>
                 <CheckCircle2 className='w-4 h-4' />
                 <span>{statusMessage}</span>
               </div>
             )}
 
             <button
+              type='button'
+              onClick={cycleThemeMode}
+              title={
+                settings.darkMode === 'dark'
+                  ? '当前：暗色模式（点击切换）'
+                  : settings.darkMode === 'system'
+                    ? '当前：跟随系统（点击切换）'
+                    : '当前：亮色模式（点击切换）'
+              }
+              className='p-2 bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm transition-all'
+            >
+              {settings.darkMode === 'dark' ? (
+                <Moon className='w-4 h-4 text-blue-400' />
+              ) : settings.darkMode === 'system' ? (
+                <Monitor className='w-4 h-4 text-emerald-500' />
+              ) : (
+                <Sun className='w-4 h-4 text-amber-500' />
+              )}
+            </button>
+
+            <button
+              type='button'
               onClick={handleRefresh}
-              className='px-3.5 py-2 bg-white dark:bg-black hover:bg-slate-50 dark:hover:bg-neutral-800 border border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-gray-300 font-bold text-xs rounded-xl flex items-center space-x-1.5 shadow-sm transition-all'
+              className='px-3 py-2 bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl flex items-center space-x-1.5 shadow-sm transition-all whitespace-nowrap'
               title='强制将后台未落盘的内存时间写盘并刷新'
             >
               <RotateCw
                 className={`w-3.5 h-3.5 text-[#2563EB] ${refreshing ? 'animate-spin' : ''}`}
               />
-              <span>刷新数据</span>
+              <span>刷新</span>
             </button>
 
-            {/* 自定义弹出下拉式时间范围选择器 */}
-            <DateRangePicker
-              dateRange={dateRange}
-              startDate={customStartDate}
-              endDate={customEndDate}
-              onChange={(range, s, e) => {
-                setDateRange(range)
-                setCustomStartDate(s)
-                setCustomEndDate(e)
-              }}
-            />
+            {showGlobalDatePicker && (
+              <DateRangePicker
+                dateRange={dateRange}
+                startDate={customStartDate}
+                endDate={customEndDate}
+                onChange={(range, s, e) => {
+                  setDateRange(range)
+                  setCustomStartDate(s)
+                  setCustomEndDate(e)
+                }}
+              />
+            )}
           </div>
         </header>
 
@@ -293,13 +414,14 @@ export default function Options() {
         <div className='px-8 pb-8 flex-1'>
           {initialLoading ? (
             <div className='space-y-6'>
-              <div className='grid grid-cols-3 gap-6'>
+              <div className='grid grid-cols-4 gap-5'>
+                <SkeletonCard />
                 <SkeletonCard />
                 <SkeletonCard />
                 <SkeletonCard />
               </div>
-              <div className='grid grid-cols-2 gap-6'>
-                <SkeletonChart />
+              <div className='grid grid-cols-3 gap-5'>
+                <SkeletonChart className='col-span-2' />
                 <SkeletonChart />
               </div>
               <SkeletonChart />
@@ -314,11 +436,28 @@ export default function Options() {
                   domainStatsList={domainStatsList}
                   domainMap={domainMap}
                   logs={logs}
+                  prevLogs={prevLogs}
+                  heatmapLogs={heatmapLogs}
+                  dateRange={dateRange}
+                  startDate={activeRange.start}
+                  endDate={activeRange.end}
+                  settings={settings}
+                  onJumpToDetail={handleJumpToDetail}
+                  onJumpToCategory={handleJumpToCategory}
+                  onSelectDate={handleSelectSingleDate}
+                  onJumpToSettings={() => setActiveTab('settings')}
                 />
               )}
 
               {activeTab === 'site_list' && (
-                <SiteListTab siteList={siteList} onJumpToDetail={handleJumpToDetail} />
+                <SiteListTab
+                  siteList={siteList}
+                  settings={settings}
+                  initialCategoryFilter={siteListCategoryFilter}
+                  onCategoryFilterChange={setSiteListCategoryFilter}
+                  onJumpToDetail={handleJumpToDetail}
+                  onPatchSettings={handlePatchSettings}
+                />
               )}
 
               {activeTab === 'site_detail' && (
@@ -328,7 +467,8 @@ export default function Options() {
                   domainSelectOptions={domainSelectOptions}
                   domainMap={domainMap}
                   logs={logs}
-                  mergeSubdomains={settings.mergeSubdomains}
+                  settings={settings}
+                  onPatchSettings={handlePatchSettings}
                 />
               )}
 
@@ -336,9 +476,8 @@ export default function Options() {
                 <CompareTab
                   domainSelectOptions={domainSelectOptions}
                   initialDomain={selectedDomain}
-                  logs={logs}
-                  domainMap={domainMap}
                   mergeSubdomains={settings.mergeSubdomains}
+                  customCategories={settings.domainCategories}
                 />
               )}
 

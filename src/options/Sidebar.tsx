@@ -36,7 +36,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
       aria-label='InsightTrack 导航'
       className={`${
         isCollapsed ? 'w-20 p-4' : 'w-64 p-6'
-      } bg-white dark:bg-black border-r border-slate-200 dark:border-neutral-800 flex flex-col justify-between select-none shadow-sm transition-all duration-300 relative shrink-0`}
+      } bg-white dark:bg-[#111827] border-r border-slate-200/80 dark:border-slate-800/90 flex flex-col justify-between select-none shadow-sm transition-all duration-300 relative shrink-0`}
     >
       <div>
         {/* 顶部 Header & 收起/展开折叠按钮 */}

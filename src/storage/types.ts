@@ -1,3 +1,6 @@
+export type SiteCategoryId =
+  'work' | 'study' | 'tools' | 'social' | 'entertainment' | 'shopping' | 'other'
+
 export interface PageVisitRecord {
   id?: number
   domain: string
@@ -31,6 +34,9 @@ export interface AppSettings {
   autoRefresh: boolean // 是否自动刷新仪表盘/Popup数据
   autoRefreshIntervalSeconds: number // 自动刷新间隔时间（秒，如5秒、10秒、30秒）
   darkMode: 'light' | 'dark' | 'system'
+  domainCategories: Record<string, SiteCategoryId> // 自定义域名分类覆盖
+  siteLimits: Record<string, number> // 单站每日活跃时长上限（分钟）
+  enableSiteLimitOverlay: boolean // 达到单站上限时是否在网页内展示温和提醒浮层
 }
 
 export interface DailySummary {

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Calendar, ChevronDown, Check } from 'lucide-react'
+import { Calendar, Check } from 'lucide-react'
 import { getLocalDateStr } from '../storage/db'
 
 export type DateRangeType = 'today' | '7days' | '30days' | 'custom'
@@ -17,32 +17,31 @@ export default function DateRangePicker({
   endDate,
   onChange,
 }: DateRangePickerProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isCustomOpen, setIsCustomOpen] = useState(false)
   const [tempStart, setTempStart] = useState(startDate)
   const [tempEnd, setTempEnd] = useState(endDate)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  // 点击外部自动关闭下拉框
   useEffect(() => {
-    if (!isOpen) return
+    if (!isCustomOpen) return
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false)
+        setIsCustomOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [isOpen])
+  }, [isCustomOpen])
 
   useEffect(() => {
     setTempStart(startDate)
     setTempEnd(endDate)
   }, [startDate, endDate])
 
-  function handleSelectPreset(range: DateRangeType) {
+  function handleSelectPreset(range: 'today' | '7days' | '30days') {
     const today = new Date()
     let s = getLocalDateStr(today)
-    let e = getLocalDateStr(today)
+    const e = getLocalDateStr(today)
 
     if (range === '7days') {
       const start = new Date()
@@ -56,8 +55,8 @@ export default function DateRangePicker({
 
     setTempStart(s)
     setTempEnd(e)
+    setIsCustomOpen(false)
     onChange(range, s, e)
-    setIsOpen(false)
   }
 
   function handleApplyCustom() {
@@ -69,119 +68,98 @@ export default function DateRangePicker({
       e = tmp
     }
     onChange('custom', s, e)
-    setIsOpen(false)
+    setIsCustomOpen(false)
   }
 
-  // 格式化按钮展示文本
-  function getButtonLabel() {
-    if (dateRange === 'today') return '今日'
-    if (dateRange === '7days') return '近7天'
-    if (dateRange === '30days') return '近30天'
-    if (startDate === endDate) return `${startDate} (全天)`
-    return `${startDate} ~ ${endDate}`
+  function getCustomLabel() {
+    if (dateRange !== 'custom') return '自定义'
+    if (startDate === endDate) return startDate.slice(5)
+    return `${startDate.slice(5)} ~ ${endDate.slice(5)}`
   }
+
+  const presets: { key: 'today' | '7days' | '30days'; label: string }[] = [
+    { key: 'today', label: '今日' },
+    { key: '7days', label: '近7天' },
+    { key: '30days', label: '近30天' },
+  ]
 
   return (
-    <div className='relative inline-block select-none' ref={dropdownRef}>
-      {/* 触发下拉按钮 */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-sm ${
-          isOpen || dateRange === 'custom'
-            ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-blue-500/20'
-            : 'bg-white dark:bg-black text-slate-700 dark:text-gray-300 border-slate-200 dark:border-neutral-800 hover:border-slate-300 dark:hover:border-slate-600'
-        }`}
-      >
-        <Calendar
-          className={`w-3.5 h-3.5 ${dateRange === 'custom' || isOpen ? 'text-white' : 'text-[#2563EB]'}`}
-        />
-        <span>{getButtonLabel()}</span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-        />
-      </button>
-
-      {/* 下拉面板 */}
-      {isOpen && (
-        <div className='absolute right-0 top-full mt-2 z-50 w-72 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-2xl p-4 animate-in fade-in zoom-in-95 duration-150 space-y-4'>
-          {/* 快捷预设区 */}
-          <div>
-            <span className='text-[11px] font-bold text-slate-400 dark:text-gray-500 uppercase tracking-wider block mb-2'>
-              快捷时间选择
-            </span>
-            <div className='grid grid-cols-3 gap-1.5'>
-              <button
-                onClick={() => handleSelectPreset('today')}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
-                  dateRange === 'today'
-                    ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
-                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-700'
-                }`}
-              >
-                今日
-              </button>
-              <button
-                onClick={() => handleSelectPreset('7days')}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
-                  dateRange === '7days'
-                    ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
-                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-700'
-                }`}
-              >
-                近7天
-              </button>
-              <button
-                onClick={() => handleSelectPreset('30days')}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
-                  dateRange === '30days'
-                    ? 'bg-blue-50 dark:bg-blue-950 text-[#2563EB] dark:text-blue-400 border border-blue-200 dark:border-blue-800'
-                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 dark:bg-neutral-900 dark:text-gray-300 dark:hover:bg-neutral-700'
-                }`}
-              >
-                近30天
-              </button>
-            </div>
-          </div>
-
-          <div className='border-t border-slate-100 dark:border-neutral-900 pt-3 space-y-3'>
-            <span className='text-[11px] font-bold text-slate-400 dark:text-gray-500 uppercase tracking-wider block'>
-              自定义日期区间
-            </span>
-
-            <div className='space-y-2'>
-              <div>
-                <label className='text-[11px] font-semibold text-slate-600 dark:text-gray-300 block mb-1'>
-                  开始日期
-                </label>
-                <input
-                  type='date'
-                  value={tempStart}
-                  onChange={(e) => setTempStart(e.target.value)}
-                  className='w-full bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-gray-200 focus:outline-none focus:border-[#2563EB] cursor-pointer'
-                />
-              </div>
-
-              <div>
-                <label className='text-[11px] font-semibold text-slate-600 dark:text-gray-300 block mb-1'>
-                  结束日期
-                </label>
-                <input
-                  type='date'
-                  value={tempEnd}
-                  onChange={(e) => setTempEnd(e.target.value)}
-                  className='w-full bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-gray-200 focus:outline-none focus:border-[#2563EB] cursor-pointer'
-                />
-              </div>
-            </div>
-
+    <div className='relative inline-flex items-center select-none' ref={dropdownRef}>
+      {/* 一步直达分段日期切换条 */}
+      <div className='inline-flex items-center p-1 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm gap-0.5'>
+        {presets.map((p) => {
+          const active = dateRange === p.key
+          return (
             <button
-              onClick={handleApplyCustom}
-              className='w-full py-2 bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 transition-all flex items-center justify-center space-x-1 mt-2'
+              key={p.key}
+              type='button'
+              onClick={() => handleSelectPreset(p.key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                active
+                  ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-500/20'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
             >
-              <Check className='w-3.5 h-3.5' />
-              <span>确认区间筛选</span>
+              {p.label}
             </button>
+          )
+        })}
+
+        <button
+          type='button'
+          onClick={() => setIsCustomOpen((prev) => !prev)}
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+            dateRange === 'custom' || isCustomOpen
+              ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-500/20'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <Calendar className='w-3.5 h-3.5' />
+          <span>{getCustomLabel()}</span>
+        </button>
+      </div>
+
+      {/* 自定义日期区间弹出面板 */}
+      {isCustomOpen && (
+        <div className='absolute right-0 top-full mt-2 z-50 w-72 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-4 animate-in fade-in zoom-in-95 duration-150 space-y-3'>
+          <span className='text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block'>
+            自定义日期区间
+          </span>
+
+          <div className='space-y-2.5'>
+            <div>
+              <label className='text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1'>
+                开始日期
+              </label>
+              <input
+                type='date'
+                value={tempStart}
+                onChange={(e) => setTempStart(e.target.value)}
+                className='w-full bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#2563EB] cursor-pointer'
+              />
+            </div>
+
+            <div>
+              <label className='text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1'>
+                结束日期
+              </label>
+              <input
+                type='date'
+                value={tempEnd}
+                onChange={(e) => setTempEnd(e.target.value)}
+                className='w-full bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#2563EB] cursor-pointer'
+              />
+            </div>
           </div>
+
+          <button
+            type='button'
+            onClick={handleApplyCustom}
+            className='w-full py-2 bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 transition-all flex items-center justify-center space-x-1'
+          >
+            <Check className='w-3.5 h-3.5' />
+            <span>确认区间筛选</span>
+          </button>
         </div>
       )}
     </div>

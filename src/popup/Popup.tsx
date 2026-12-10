@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ShieldOff,
   ShieldCheck,
@@ -9,6 +9,9 @@ import {
   Sun,
   Moon,
   Monitor,
+  Timer,
+  Target,
+  ChevronRight,
 } from 'lucide-react'
 import {
   getVisitLogsByDateRange,
@@ -20,12 +23,18 @@ import {
   isBlacklisted as checkBlacklisted,
   isTrackableUrl,
 } from '../storage/db'
-import { DomainStats } from '../storage/types'
+import { AppSettings, DomainStats } from '../storage/types'
 import FaviconImg from '../components/FaviconImg'
 import { formatDurationMs } from '../lib/format'
 import { PopupSkeleton } from '../components/Skeleton'
 import EmptyState from '../components/EmptyState'
 import { applyTheme, watchSystemTheme } from '../lib/theme'
+import {
+  calculateCategoryAnalytics,
+  CATEGORY_MAP,
+  getDomainCategory,
+  getSiteLimitMinutes,
+} from '../lib/categories'
 
 export default function Popup() {
   const [currentDomain, setCurrentDomain] = useState<string>('')
@@ -36,6 +45,9 @@ export default function Popup() {
   const [currentDomainOpenMs, setCurrentDomainOpenMs] = useState<number>(0)
   const [currentDomainActiveMs, setCurrentDomainActiveMs] = useState<number>(0)
   const [topDomains, setTopDomains] = useState<DomainStats[]>()
+  const [allTodayDomains, setAllTodayDomains] = useState<DomainStats[]>([])
+  const [settingsState, setSettingsState] = useState<AppSettings | null>(null)
+  const [isIdle, setIsIdle] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(true)
   const [refreshing, setRefreshing] = useState<boolean>(false)
   const [darkMode, setDarkMode] = useState<'light' | 'dark' | 'system'>('system')
@@ -58,6 +70,7 @@ export default function Popup() {
         getVisitLogsByDateRange(todayStr, todayStr),
         getSettings(),
       ])
+      setSettingsState(settings)
 
       let totalOpen = 0
       let totalActive = 0
@@ -73,7 +86,7 @@ export default function Popup() {
         }
         domainMap[domainKey].open += log.openTimeMs
         domainMap[domainKey].active += log.activeTimeMs
-        if (log.title && log.title !== domainKey) {
+        if (log.title && log.title !== domainKey && log.title !== log.domain) {
           domainMap[domainKey].title = log.title
         }
       })
@@ -81,7 +94,7 @@ export default function Popup() {
       setTodayOpenMs(totalOpen)
       setTodayActiveMs(totalActive)
 
-      const sortedDomains: DomainStats[] = Object.entries(domainMap)
+      const allSorted: DomainStats[] = Object.entries(domainMap)
         .map(([domain, stats]) => ({
           domain,
           title: stats.title || domain,
@@ -90,9 +103,9 @@ export default function Popup() {
           lastVisited: Date.now(),
         }))
         .sort((a, b) => b.activeTimeMs - a.activeTimeMs)
-        .slice(0, 4)
 
-      setTopDomains(sortedDomains)
+      setAllTodayDomains(allSorted)
+      setTopDomains(allSorted.slice(0, 4))
 
       const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
       if (tabs[0] && tabs[0].url && isTrackableUrl(tabs[0].url)) {
@@ -125,6 +138,11 @@ export default function Popup() {
         setCurrentDomainActiveMs(0)
         setCurrentDomainOpenMs(0)
       }
+
+      chrome.runtime.sendMessage({ type: 'GET_CURRENT_STATUS' }, (res) => {
+        if (chrome.runtime.lastError || !res) return
+        setIsIdle(Boolean(res.isIdle))
+      })
     } catch (err) {
       console.error('Error loading popup data:', err)
     } finally {
@@ -217,13 +235,26 @@ export default function Popup() {
     setIsBlacklisted(checkBlacklisted(targetHost, newBlacklist))
   }
 
-  function openDashboard() {
-    if (chrome.runtime.openOptionsPage) {
+  function openDashboard(tab?: string, domain?: string) {
+    const query = new URLSearchParams()
+    if (tab) query.set('tab', tab)
+    if (domain) query.set('domain', domain)
+    const suffix = query.toString() ? `?${query.toString()}` : ''
+    const url = chrome.runtime.getURL(`src/options/index.html${suffix}`)
+
+    if (!suffix && chrome.runtime.openOptionsPage) {
       chrome.runtime.openOptionsPage()
+    } else if (chrome.tabs?.create) {
+      void chrome.tabs.create({ url })
     } else {
-      window.open(chrome.runtime.getURL('src/options/index.html'))
+      window.open(url)
     }
   }
+
+  const categoryAnalytics = useMemo(
+    () => calculateCategoryAnalytics(allTodayDomains, settingsState?.domainCategories),
+    [allTodayDomains, settingsState?.domainCategories],
+  )
 
   if (loading) {
     return <PopupSkeleton />
@@ -233,28 +264,63 @@ export default function Popup() {
   const displayActiveMs = isCurrentValid ? currentDomainActiveMs : todayActiveMs
   const displayOpenMs = isCurrentValid ? currentDomainOpenMs : todayOpenMs
 
+  const currentCatMeta = isCurrentValid
+    ? CATEGORY_MAP[getDomainCategory(currentDomain, settingsState?.domainCategories)]
+    : null
+  const currentLimitMin = isCurrentValid
+    ? getSiteLimitMinutes(rawHostname || currentDomain, settingsState?.siteLimits) ||
+      getSiteLimitMinutes(currentDomain, settingsState?.siteLimits)
+    : null
+  const limitPercent =
+    currentLimitMin && currentLimitMin > 0
+      ? Math.min(100, Math.round((currentDomainActiveMs / (currentLimitMin * 60_000)) * 100))
+      : 0
+
+  const dailyGoalHours = settingsState?.dailyGoalHours || 4
+  const globalGoalPct = Math.min(
+    100,
+    Math.round((todayActiveMs / (dailyGoalHours * 3600_000)) * 100),
+  )
+
   return (
-    <div className='p-4 bg-[#F0F2F8] dark:bg-black text-slate-800 dark:text-gray-200 flex flex-col justify-between h-full'>
-      {/* Header */}
-      <div className='flex items-center justify-between border-b border-slate-200/80 dark:border-neutral-800 pb-3'>
-        <div className='flex items-center space-x-2.5'>
+    <div className='p-3.5 bg-[#F4F6FB] dark:bg-[#0B0F19] text-slate-800 dark:text-slate-100 flex flex-col gap-2.5'>
+      {/* Header：单行精炼排版，零折行 */}
+      <div className='flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-2.5'>
+        <div className='flex items-center gap-2 min-w-0'>
           <img
             src='/logo.svg'
             alt='InsightTrack Logo'
-            className='w-8 h-8 object-contain drop-shadow-sm'
+            className='w-7 h-7 object-contain drop-shadow-sm shrink-0'
           />
-          <div>
-            <h1 className='font-bold text-sm tracking-tight text-slate-900 dark:text-white'>
-              InsightTrack
-            </h1>
-            <span className='text-[11px] text-[#64748B] dark:text-gray-400'>今日浏览分析</span>
-          </div>
+          <h1 className='font-bold text-sm tracking-tight text-slate-900 dark:text-white whitespace-nowrap'>
+            InsightTrack
+          </h1>
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${
+              isBlacklisted
+                ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+                : isIdle
+                  ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                isBlacklisted
+                  ? 'bg-amber-500'
+                  : isIdle
+                    ? 'bg-slate-400'
+                    : 'bg-emerald-500 animate-pulse'
+              }`}
+            />
+            {isBlacklisted ? '已忽略' : isIdle ? '空闲' : '计时中'}
+          </span>
         </div>
 
-        <div className='flex items-center space-x-1'>
+        <div className='flex items-center gap-1 shrink-0'>
           <button
             onClick={handleRefresh}
-            className='p-1.5 hover:bg-white dark:hover:bg-neutral-700 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
+            className='p-1.5 hover:bg-white dark:hover:bg-slate-800 rounded-lg text-[#64748B] dark:text-slate-400 hover:text-[#2563EB] transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700 shrink-0'
             title='刷新最新数据'
           >
             <RotateCw
@@ -263,7 +329,7 @@ export default function Popup() {
           </button>
           <button
             onClick={cycleDarkMode}
-            className='p-1.5 hover:bg-white dark:hover:bg-neutral-700 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
+            className='p-1.5 hover:bg-white dark:hover:bg-slate-800 rounded-lg text-[#64748B] dark:text-slate-400 hover:text-[#2563EB] transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700 shrink-0'
             title={
               darkMode === 'dark' ? '暗色模式' : darkMode === 'system' ? '跟随系统' : '亮色模式'
             }
@@ -277,125 +343,188 @@ export default function Popup() {
             )}
           </button>
           <button
-            onClick={openDashboard}
-            className='p-1.5 hover:bg-white dark:hover:bg-neutral-700 rounded-lg text-[#64748B] dark:text-gray-400 hover:text-[#2563EB] transition-colors flex items-center gap-1 text-xs font-medium border border-transparent hover:border-slate-200 dark:hover:border-neutral-600'
+            onClick={() => openDashboard()}
+            className='px-2 py-1 hover:bg-white dark:hover:bg-slate-800 rounded-lg text-[#64748B] dark:text-slate-300 hover:text-[#2563EB] transition-colors inline-flex items-center gap-1 text-xs font-semibold border border-transparent hover:border-slate-200 dark:hover:border-slate-700 whitespace-nowrap shrink-0'
             title='打开完整仪表盘'
           >
             <span>大屏</span>
-            <ExternalLink className='w-3.5 h-3.5' />
+            <ExternalLink className='w-3 h-3 shrink-0' />
           </button>
         </div>
       </div>
 
-      {/* Overview Cards (默认展示当前网页/本站的活跃时间与驻留时间) */}
-      <div className='grid grid-cols-2 gap-2.5 my-3'>
-        <div className='bg-white dark:bg-black p-3 rounded-2xl border border-slate-200 dark:border-neutral-800 shadow-sm'>
-          <div className='flex items-center space-x-1.5 text-[#2563EB] text-xs font-semibold mb-1'>
+      {/* Overview Cards */}
+      <div className='grid grid-cols-2 gap-2.5'>
+        <div className='bg-white dark:bg-[#111827] p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm'>
+          <div className='flex items-center space-x-1.5 text-[#2563EB] text-[11px] font-bold mb-1'>
             <Activity className='w-3.5 h-3.5' />
             <span>{isCurrentValid ? '本站活跃时间' : '全局活跃时间'}</span>
           </div>
-          <div className='text-base font-bold text-slate-900 dark:text-white tracking-tight'>
+          <div className='text-base font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums'>
             {formatDurationMs(displayActiveMs)}
           </div>
         </div>
 
-        <div className='bg-white dark:bg-black p-3 rounded-2xl border border-slate-200 dark:border-neutral-800 shadow-sm'>
-          <div className='flex items-center space-x-1.5 text-[#64748B] dark:text-gray-400 text-xs font-semibold mb-1'>
+        <div className='bg-white dark:bg-[#111827] p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm'>
+          <div className='flex items-center space-x-1.5 text-[#64748B] dark:text-slate-400 text-[11px] font-bold mb-1'>
             <Eye className='w-3.5 h-3.5' />
             <span>{isCurrentValid ? '本站驻留时间' : '全局驻留时间'}</span>
           </div>
-          <div className='text-base font-bold text-slate-700 dark:text-gray-300 tracking-tight'>
+          <div className='text-base font-extrabold text-slate-700 dark:text-slate-200 tracking-tight tabular-nums'>
             {formatDurationMs(displayOpenMs)}
           </div>
         </div>
       </div>
 
+      {/* 今日汇总、目标进度与生产力指数 */}
+      <div className='bg-white dark:bg-[#111827] px-3 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-1.5'>
+        <div className='flex items-center justify-between gap-2 text-[11px]'>
+          <span className='inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap tabular-nums'>
+            <Target className='w-3 h-3 text-[#2563EB] shrink-0' />
+            今日累计 {formatDurationMs(todayActiveMs)}
+            <span className='text-slate-400 font-semibold'>
+              ({globalGoalPct}% / {dailyGoalHours}h)
+            </span>
+          </span>
+          <span className='px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 font-bold whitespace-nowrap tabular-nums'>
+            生产力 {categoryAnalytics.productivityScore}分
+          </span>
+        </div>
+        <div className='w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden'>
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              globalGoalPct >= 100 ? 'bg-rose-500' : 'bg-[#2563EB]'
+            }`}
+            style={{ width: `${globalGoalPct}%` }}
+          />
+        </div>
+      </div>
+
       {/* Current Site Status */}
       {currentDomain && (
-        <div className='bg-white dark:bg-black p-3 rounded-2xl border border-slate-200 dark:border-neutral-800 shadow-sm flex items-center justify-between my-1'>
-          <div className='truncate max-w-[190px]'>
-            <span className='text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-gray-400 block'>
-              当前域名
-            </span>
-            <span className='text-xs font-bold text-slate-800 dark:text-gray-200 truncate block'>
-              {currentDomain}
-            </span>
+        <div className='bg-white dark:bg-[#111827] px-3 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm'>
+          <div className='flex items-center justify-between gap-2'>
+            <div className='flex items-center gap-2 min-w-0'>
+              <FaviconImg domain={currentDomain} className='w-6 h-6 rounded-lg shrink-0' />
+              <div className='min-w-0'>
+                <div className='flex items-center gap-1.5'>
+                  <span className='text-xs font-bold text-slate-800 dark:text-slate-100 truncate'>
+                    {currentDomain}
+                  </span>
+                  {currentCatMeta && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 whitespace-nowrap ${currentCatMeta.badgeClass}`}
+                    >
+                      {currentCatMeta.shortLabel}
+                    </span>
+                  )}
+                </div>
+                {currentLimitMin !== null && (
+                  <div className='text-[10px] text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1 mt-0.5 tabular-nums'>
+                    <Timer className='w-2.5 h-2.5' />
+                    <span>
+                      限额进度 {limitPercent}% ({currentLimitMin}m/天)
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className='flex items-center gap-1 shrink-0'>
+              <button
+                onClick={toggleBlacklist}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1 transition-all whitespace-nowrap ${
+                  isBlacklisted
+                    ? 'bg-[#BC4800]/10 text-[#BC4800] hover:bg-[#BC4800]/20 border border-[#BC4800]/30'
+                    : 'bg-[#2563EB]/10 text-[#2563EB] hover:bg-[#2563EB]/20 border border-[#2563EB]/30'
+                }`}
+              >
+                {isBlacklisted ? (
+                  <>
+                    <ShieldOff className='w-3 h-3 shrink-0' />
+                    <span>忽略中</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className='w-3 h-3 shrink-0' />
+                    <span>追踪中</span>
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => openDashboard('site_detail', currentDomain)}
+                title='在仪表盘中下钻查看本站详情'
+                className='p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors shrink-0'
+              >
+                <ChevronRight className='w-3.5 h-3.5' />
+              </button>
+            </div>
           </div>
-          <button
-            onClick={toggleBlacklist}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1 transition-all ${
-              isBlacklisted
-                ? 'bg-[#BC4800]/10 text-[#BC4800] hover:bg-[#BC4800]/20 border border-[#BC4800]/30'
-                : 'bg-[#2563EB]/10 text-[#2563EB] hover:bg-[#2563EB]/20 border border-[#2563EB]/30'
-            }`}
-          >
-            {isBlacklisted ? (
-              <>
-                <ShieldOff className='w-3.5 h-3.5' />
-                <span>已被忽略</span>
-              </>
-            ) : (
-              <>
-                <ShieldCheck className='w-3.5 h-3.5' />
-                <span>正常追踪</span>
-              </>
-            )}
-          </button>
         </div>
       )}
 
       {/* Top Websites */}
-      <div className='mt-2'>
-        <h3 className='text-xs font-bold text-[#64748B] dark:text-gray-400 mb-2'>今日最常访问</h3>
+      <div>
+        <div className='flex items-center justify-between mb-1.5'>
+          <h3 className='text-xs font-bold text-[#64748B] dark:text-slate-400'>今日最常访问</h3>
+          <span className='text-[10px] font-medium text-slate-400'>点击直达单站详情</span>
+        </div>
         {!topDomains || topDomains.length === 0 ? (
           <EmptyState title='开始浏览网页，数据将在此显示' />
         ) : (
-          <div className='space-y-2'>
+          <div className='space-y-1.5'>
             {topDomains.map((item) => {
               const percent =
                 todayActiveMs > 0
                   ? Math.min(100, Math.round((item.activeTimeMs / todayActiveMs) * 100))
                   : 0
               const displayTitle = item.title || item.domain
+              const catMeta =
+                CATEGORY_MAP[getDomainCategory(item.domain, settingsState?.domainCategories)]
 
               return (
-                <div
+                <button
+                  type='button'
                   key={item.domain}
-                  className='bg-white dark:bg-black p-2.5 rounded-xl border border-slate-200 dark:border-neutral-800 shadow-sm text-xs flex items-center space-x-2.5'
+                  onClick={() => openDashboard('site_detail', item.domain)}
+                  className='w-full text-left bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-slate-800/80 px-2.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm text-xs flex items-center gap-2.5 transition-colors'
                 >
-                  {/* 最左侧：单独列图标 */}
                   <FaviconImg
                     domain={item.domain}
                     className='w-5 h-5 rounded object-contain shrink-0'
                   />
 
-                  {/* 右侧区域：上（标题 + 域名 + 时长），下（进度条） */}
-                  <div className='flex-1 min-w-0 space-y-1.5'>
-                    <div className='flex justify-between items-center'>
-                      <div className='flex items-center space-x-1 truncate max-w-[190px]'>
-                        <span
-                          className='font-semibold text-slate-800 dark:text-gray-200 truncate'
-                          title={displayTitle}
-                        >
-                          {displayTitle}
-                        </span>
-                        <span className='text-[#64748B] dark:text-gray-400 font-mono text-[11px] truncate'>
-                          ({item.domain})
-                        </span>
+                  <div className='flex-1 min-w-0 space-y-1'>
+                    <div className='flex justify-between items-center gap-2'>
+                      <div className='min-w-0 flex-1'>
+                        <div className='flex items-center gap-1.5 min-w-0'>
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${catMeta.dotClass}`}
+                          />
+                          <span
+                            className='font-semibold text-slate-800 dark:text-slate-200 truncate text-xs'
+                            title={displayTitle}
+                          >
+                            {displayTitle}
+                          </span>
+                        </div>
+                        <div className='text-[10px] font-mono text-slate-400 truncate pl-3'>
+                          {item.domain} · {percent}%
+                        </div>
                       </div>
-                      <span className='text-[#64748B] dark:text-gray-400 font-mono text-[11px] font-bold shrink-0 ml-2'>
+                      <span className='text-[#2563EB] dark:text-blue-400 font-mono text-[11px] font-bold shrink-0 whitespace-nowrap tabular-nums'>
                         {formatDurationMs(item.activeTimeMs)}
                       </span>
                     </div>
 
-                    <div className='w-full bg-slate-100 dark:bg-neutral-900 h-1.5 rounded-full overflow-hidden'>
+                    <div className='w-full bg-slate-100 dark:bg-slate-800 h-1 rounded-full overflow-hidden'>
                       <div
-                        className='bg-[#2563EB] h-full rounded-full transition-all duration-300'
-                        style={{ width: `${percent}%` }}
+                        className='h-full rounded-full transition-all duration-300'
+                        style={{ width: `${percent}%`, backgroundColor: catMeta.color }}
                       />
                     </div>
                   </div>
-                </div>
+                </button>
               )
             })}
           </div>
@@ -403,19 +532,19 @@ export default function Popup() {
       </div>
 
       {/* Footer Button & Brand Link */}
-      <div className='mt-3 pt-2.5 border-t border-slate-200 dark:border-neutral-800 flex flex-col items-center space-y-2'>
+      <div className='pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-col items-center gap-1.5'>
         <button
-          onClick={openDashboard}
-          className='w-full py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 transition-all flex items-center justify-center space-x-1.5'
+          onClick={() => openDashboard()}
+          className='w-full py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 transition-all flex items-center justify-center'
         >
-          <span className='whitespace-nowrap'>查看完整图表与历史数据对比</span>
+          <span className='whitespace-nowrap'>打开完整数据分析大屏</span>
         </button>
 
         <a
           href='https://github.com/LZ7TOP'
           target='_blank'
           rel='noreferrer'
-          className='inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 dark:text-gray-400 hover:text-[#2563EB] transition-colors'
+          className='inline-flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-[#2563EB] transition-colors'
           title='访问 LZ7工作室 GitHub 主页 (https://github.com/LZ7TOP)'
         >
           <img src='/logo_black.png' alt='LZ7工作室' className='w-3.5 h-3.5 object-contain' />

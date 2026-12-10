@@ -1,12 +1,40 @@
-import { useMemo } from 'react'
-import { Activity, Clock, Zap, Globe } from 'lucide-react'
-import { DomainStats } from '../storage/types'
-import { formatMs, DomainAggregation } from './utils'
+import { useMemo, useState } from 'react'
+import {
+  Activity,
+  Clock,
+  Zap,
+  Sparkles,
+  TrendingUp,
+  TrendingDown,
+  Flame,
+  Target,
+  PieChart as PieChartIcon,
+  CalendarDays,
+  ChevronRight,
+  Award,
+} from 'lucide-react'
+import { AppSettings, DomainStats, PageVisitRecord, SiteCategoryId } from '../storage/types'
+import { getDateOffsetStr, parseLocalDateStr } from '../storage/db'
+import {
+  formatMs,
+  DomainAggregation,
+  computeDailyHeatmap,
+  computeDeltaPercent,
+  computeOverviewInsights,
+  DailyHeatmapCell,
+} from './utils'
 import FaviconImg from '../components/FaviconImg'
 import EmptyState from '../components/EmptyState'
-import EChart from '../components/EChart'
+import EChart, { EChartClickParams } from '../components/EChart'
+import { DateRangeType } from '../components/DateRangePicker'
 import { useIsDark } from '../lib/useIsDark'
-import { createHourlyDistributionOption, createSiteComparisonChartOption } from './charts'
+import { calculateCategoryAnalytics, CATEGORY_MAP, getDomainCategory } from '../lib/categories'
+import {
+  createCategoryDonutOption,
+  createSiteComparisonChartOption,
+  createTrendAreaChartOption,
+  TrendPoint,
+} from './charts'
 
 interface OverviewTabProps {
   totalActiveMs: number
@@ -14,8 +42,50 @@ interface OverviewTabProps {
   focusScore: number
   domainStatsList: DomainStats[]
   domainMap: Record<string, DomainAggregation>
-  logs: { date: string; openTimeMs: number; activeTimeMs: number; hour: number }[]
+  logs: PageVisitRecord[]
+  prevLogs: PageVisitRecord[]
+  heatmapLogs: PageVisitRecord[]
+  dateRange: DateRangeType
+  startDate: string
+  endDate: string
+  settings: AppSettings
+  onJumpToDetail: (domain: string) => void
+  onJumpToCategory: (categoryId: SiteCategoryId) => void
+  onSelectDate: (dateStr: string) => void
+  onJumpToSettings: () => void
 }
+
+function DeltaPill({ delta }: { delta: number | null }) {
+  if (delta === null) {
+    return (
+      <span className='inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-300 whitespace-nowrap'>
+        新增活跃
+      </span>
+    )
+  }
+  if (delta === 0) {
+    return (
+      <span className='inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 whitespace-nowrap'>
+        持平 0%
+      </span>
+    )
+  }
+  const up = delta > 0
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums whitespace-nowrap ${
+        up
+          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
+      }`}
+    >
+      {up ? <TrendingUp className='w-3 h-3' /> : <TrendingDown className='w-3 h-3' />}
+      <span>{up ? `+${delta}%` : `${delta}%`}</span>
+    </span>
+  )
+}
+
+const WEEKDAY_LABELS = ['一', '二', '三', '四', '五', '六', '日']
 
 export default function OverviewTab({
   totalActiveMs,
@@ -24,8 +94,58 @@ export default function OverviewTab({
   domainStatsList,
   domainMap,
   logs,
+  prevLogs,
+  heatmapLogs,
+  dateRange,
+  startDate,
+  endDate,
+  settings,
+  onJumpToDetail,
+  onJumpToCategory,
+  onSelectDate,
+  onJumpToSettings,
 }: OverviewTabProps) {
   const isDark = useIsDark()
+  const [hoveredCell, setHoveredCell] = useState<DailyHeatmapCell | null>(null)
+
+  const prevTotalActiveMs = useMemo(
+    () => prevLogs.reduce((sum, item) => sum + item.activeTimeMs, 0),
+    [prevLogs],
+  )
+  const activeDelta = useMemo(
+    () => computeDeltaPercent(totalActiveMs, prevTotalActiveMs),
+    [totalActiveMs, prevTotalActiveMs],
+  )
+
+  const idleTotalMs = Math.max(0, totalOpenMs - totalActiveMs)
+  const idleRate = totalOpenMs > 0 ? Math.round((idleTotalMs / totalOpenMs) * 100) : 0
+
+  const categoryAnalytics = useMemo(
+    () => calculateCategoryAnalytics(domainStatsList, settings.domainCategories),
+    [domainStatsList, settings.domainCategories],
+  )
+
+  const heatmapSummary = useMemo(() => computeDailyHeatmap(heatmapLogs, 30), [heatmapLogs])
+
+  // 计算自然周对齐的空白前置格数（周一为一周起点）
+  const leadingEmptyDays = useMemo(() => {
+    const first = heatmapSummary.cells[0]
+    if (!first) return 0
+    const day = parseLocalDateStr(first.date).getDay()
+    return (day + 6) % 7
+  }, [heatmapSummary.cells])
+
+  const insights = useMemo(
+    () => computeOverviewInsights(logs, domainStatsList, settings.domainCategories),
+    [logs, domainStatsList, settings.domainCategories],
+  )
+
+  const todayGoalActiveMs = useMemo(() => {
+    const todayCell = heatmapSummary.cells[heatmapSummary.cells.length - 1]
+    return todayCell ? todayCell.activeTimeMs : 0
+  }, [heatmapSummary])
+  const goalTargetMs = Math.max(1, settings.dailyGoalHours || 4) * 3600_000
+  const goalProgressPct = Math.min(100, Math.round((todayGoalActiveMs / goalTargetMs) * 100))
 
   const domainDetailsMap = useMemo<Record<string, DomainStats>>(() => {
     const map: Record<string, DomainStats> = {}
@@ -35,7 +155,62 @@ export default function OverviewTab({
     return map
   }, [domainStatsList])
 
-  // 1. 实际活跃时间对比图数据 (横向条形图，按 activeTimeMs 降序)
+  // 趋势面积图数据：单日按 24 小时展示；多日按 startDate ~ endDate 连续日期补零展示
+  const isSingleDay = dateRange === 'today' || startDate === endDate
+  const trendPoints = useMemo<TrendPoint[]>(() => {
+    if (isSingleDay) {
+      const hourBuckets = Array.from({ length: 24 }, () => ({ active: 0, open: 0 }))
+      for (const l of logs) {
+        if (l.hour >= 0 && l.hour < 24) {
+          hourBuckets[l.hour].active += l.activeTimeMs
+          hourBuckets[l.hour].open += l.openTimeMs
+        }
+      }
+      return hourBuckets.map((b, hr) => ({
+        label: `${String(hr).padStart(2, '0')}:00`,
+        activeMs: b.active,
+        openMs: b.open,
+      }))
+    }
+
+    const dailyMap = new Map<string, { active: number; open: number }>()
+    for (const l of logs) {
+      const entry = dailyMap.get(l.date) || { active: 0, open: 0 }
+      entry.active += l.activeTimeMs
+      entry.open += l.openTimeMs
+      dailyMap.set(l.date, entry)
+    }
+
+    const start = parseLocalDateStr(startDate)
+    const end = parseLocalDateStr(endDate)
+    const spanDays = Math.min(
+      366,
+      Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1),
+    )
+
+    const points: TrendPoint[] = []
+    for (let i = 0; i < spanDays; i++) {
+      const dateStr = getDateOffsetStr(startDate, i)
+      const val = dailyMap.get(dateStr) || { active: 0, open: 0 }
+      points.push({
+        label: dateStr.slice(5),
+        activeMs: val.active,
+        openMs: val.open,
+      })
+    }
+    return points
+  }, [logs, isSingleDay, startDate, endDate])
+
+  const trendChartOption = useMemo(
+    () => createTrendAreaChartOption(trendPoints, isDark),
+    [trendPoints, isDark],
+  )
+
+  const categoryDonutOption = useMemo(
+    () => createCategoryDonutOption(categoryAnalytics.breakdown, isDark),
+    [categoryAnalytics.breakdown, isDark],
+  )
+
   const sortedByActive = useMemo(
     () =>
       [...domainStatsList]
@@ -68,7 +243,6 @@ export default function OverviewTab({
     [sortedByActive, domainMap, domainDetailsMap, isDark],
   )
 
-  // 2. 挂机/后台时长对比图数据 (横向条形图，按 openTimeMs - activeTimeMs 降序)
   const sortedByIdle = useMemo(
     () =>
       [...domainStatsList]
@@ -88,237 +262,505 @@ export default function OverviewTab({
         domainMap,
         domainDetailsMap,
         seriesName: '挂机/后台时长',
-        barColor: isDark ? '#64748B' : '#94A3B8',
+        barColor: isDark ? '#475569' : '#94A3B8',
         isDark,
       }),
     [sortedByIdle, domainMap, domainDetailsMap, isDark],
   )
 
-  // 3. 24 小时活跃分布
-  const hourMap = useMemo(() => {
-    const map: number[] = new Array(24).fill(0)
-    logs.forEach((log) => {
-      if (log.hour >= 0 && log.hour < 24) {
-        map[log.hour] += log.activeTimeMs
-      }
-    })
-    return map
-  }, [logs])
+  const handleActiveBarClick = (params: EChartClickParams) => {
+    if (params.dataIndex !== undefined && sortedByActive[params.dataIndex]) {
+      onJumpToDetail(sortedByActive[params.dataIndex].domain)
+    }
+  }
 
-  const hourOption = useMemo(
-    () => createHourlyDistributionOption(hourMap, isDark),
-    [hourMap, isDark],
-  )
+  const handleIdleBarClick = (params: EChartClickParams) => {
+    if (params.dataIndex !== undefined && sortedByIdle[params.dataIndex]) {
+      onJumpToDetail(sortedByIdle[params.dataIndex].domain)
+    }
+  }
+
+  const handleDonutClick = (params: EChartClickParams) => {
+    if (!params.name) return
+    const matched = categoryAnalytics.breakdown.find((b) => b.category.label === params.name)
+    if (matched) {
+      onJumpToCategory(matched.category.id)
+    }
+  }
+
+  const ringRadius = 26
+  const ringCircumference = 2 * Math.PI * ringRadius
+  const ringOffset = ringCircumference * (1 - goalProgressPct / 100)
+
+  const heatmapLevelClass = (level: 0 | 1 | 2 | 3 | 4) => {
+    if (level === 0) return 'bg-slate-100 dark:bg-slate-800/80'
+    if (level === 1) return 'bg-blue-200 dark:bg-blue-950'
+    if (level === 2) return 'bg-blue-400 dark:bg-blue-800'
+    if (level === 3) return 'bg-blue-500 dark:bg-blue-600'
+    return 'bg-blue-700 dark:bg-blue-400'
+  }
 
   return (
     <>
       {domainStatsList.length === 0 ? (
-        <EmptyState title='暂无访问数据，开始浏览网页吧' />
+        <EmptyState
+          title='当前时间范围暂无访问数据'
+          description='可切换上方时间范围或继续浏览网页，InsightTrack 将实时区分活跃交互与后台驻留。'
+        />
       ) : (
-        <div className='space-y-6'>
-          {/* 顶部指标卡片 */}
-          <div className='grid grid-cols-3 gap-6'>
-            <div className='bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 p-5 rounded-2xl shadow-sm'>
-              <div className='flex items-center justify-between text-[#2563EB] text-xs font-bold uppercase mb-2'>
-                <span>实际活跃时间 (Active Time)</span>
-                <Activity className='w-4 h-4 text-[#2563EB]' />
+        <div className='space-y-5'>
+          {/* Row 1: 4 列核心 KPI Bento 卡 */}
+          <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5'>
+            <div className='bento-card p-5 flex flex-col justify-between'>
+              <div className='flex items-center justify-between text-[#2563EB] text-xs font-bold'>
+                <span>实际活跃时间</span>
+                <Activity className='w-4 h-4' />
               </div>
-              <div className='text-2xl font-bold text-slate-900 dark:text-white tracking-tight'>
-                {formatMs(totalActiveMs)}
+              <div className='flex items-baseline justify-between gap-2 my-2.5'>
+                <div className='text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums'>
+                  {formatMs(totalActiveMs)}
+                </div>
+                <DeltaPill delta={activeDelta} />
               </div>
-              <div className='text-[11px] font-medium text-[#64748B] dark:text-gray-400 mt-2'>
-                键盘鼠标存在实际交互的专注时间
+              <div className='text-[11px] font-medium text-[#64748B] dark:text-slate-400'>
+                对比上周期 ({formatMs(prevTotalActiveMs)})
               </div>
             </div>
 
-            <div className='bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 p-5 rounded-2xl shadow-sm'>
-              <div className='flex items-center justify-between text-[#64748B] dark:text-gray-400 text-xs font-bold uppercase mb-2'>
-                <span>总驻留时间 (Open Time)</span>
-                <Clock className='w-4 h-4 text-[#64748B]' />
+            <div className='bento-card p-5 flex flex-col justify-between'>
+              <div className='flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-bold'>
+                <span>页面总驻留时间</span>
+                <Clock className='w-4 h-4' />
               </div>
-              <div className='text-2xl font-bold text-slate-800 dark:text-gray-200 tracking-tight'>
+              <div className='text-2xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight tabular-nums my-2.5'>
                 {formatMs(totalOpenMs)}
               </div>
-              <div className='text-[11px] font-medium text-[#64748B] dark:text-gray-400 mt-2'>
-                标签页打开在浏览器中的挂机与后台总时长
+              <div className='text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums'>
+                其中挂机/后台 {formatMs(idleTotalMs)} ({idleRate}%)
               </div>
             </div>
 
-            <div className='bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 p-5 rounded-2xl shadow-sm'>
-              <div className='flex items-center justify-between text-[#BC4800] text-xs font-bold uppercase mb-2'>
-                <span>专注率 (Focus Rate)</span>
-                <Zap className='w-4 h-4 text-[#BC4800]' />
+            <div className='bento-card p-5 flex flex-col justify-between'>
+              <div className='flex items-center justify-between text-[#BC4800] dark:text-amber-400 text-xs font-bold'>
+                <span>专注度 (Focus Rate)</span>
+                <Zap className='w-4 h-4' />
               </div>
-              <div className='text-2xl font-bold text-[#BC4800] tracking-tight'>{focusScore}%</div>
-              <div className='text-[11px] font-medium text-[#64748B] dark:text-gray-400 mt-2'>
-                实际活跃时长占驻留总时长比重
+              <div className='text-2xl font-extrabold text-[#BC4800] dark:text-amber-400 tracking-tight tabular-nums my-2'>
+                {focusScore}%
+              </div>
+              <div className='space-y-1'>
+                <div className='w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden'>
+                  <div
+                    className='h-full bg-gradient-to-r from-amber-500 to-orange-600 rounded-full transition-all duration-300'
+                    style={{ width: `${Math.min(100, focusScore)}%` }}
+                  />
+                </div>
+                <div className='text-[11px] font-medium text-[#64748B] dark:text-slate-400'>
+                  活跃时长占总驻留比重
+                </div>
+              </div>
+            </div>
+
+            <div
+              className='bento-card p-5 flex flex-col justify-between'
+              title='计算规则：工作/学习/工具为高生产力权重，社交/购物/娱乐为低权重'
+            >
+              <div className='flex items-center justify-between text-indigo-600 dark:text-indigo-400 text-xs font-bold'>
+                <span>生产力指数</span>
+                <Award className='w-4 h-4' />
+              </div>
+              <div className='flex items-baseline gap-1.5 my-2'>
+                <span className='text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 tracking-tight tabular-nums'>
+                  {categoryAnalytics.productivityScore}
+                </span>
+                <span className='text-xs font-bold text-slate-400'>/ 100</span>
+              </div>
+              <div className='text-[11px] font-medium text-[#64748B] dark:text-slate-400 tabular-nums truncate'>
+                高效 {formatMs(categoryAnalytics.productiveMs)} · 休闲{' '}
+                {formatMs(categoryAnalytics.distractingMs)}
               </div>
             </div>
           </div>
 
-          {/* 全量网站使用时长对比拆分为两个横向展示柱状图 */}
-          <div className='grid grid-cols-2 gap-6'>
-            {/* 实际活跃时间对比 */}
-            <div className='bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm'>
-              <div className='flex items-center space-x-2 mb-4'>
-                <Activity className='w-5 h-5 text-[#2563EB]' />
-                <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
-                  实际活跃时间对比 (Top 10 网站)
-                </h3>
+          {/* Row 2: 3 列非对称 Bento (智能洞察卡 + 今日目标环) */}
+          <div className='grid grid-cols-1 lg:grid-cols-3 gap-5'>
+            <div className='lg:col-span-2 bento-card p-5 flex flex-col justify-center gap-3'>
+              <div className='flex items-center justify-between'>
+                <div className='flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white'>
+                  <Sparkles className='w-4 h-4 text-[#2563EB]' />
+                  <span>注意力智能洞察</span>
+                </div>
+                <span className='inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-200/70 dark:border-orange-800/70 tabular-nums'>
+                  <Flame className='w-3.5 h-3.5' />
+                  连续活跃 {heatmapSummary.streakDays} 天
+                </span>
+              </div>
+
+              <div className='grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs'>
+                <div className='p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800'>
+                  <div className='text-[11px] font-semibold text-slate-500 dark:text-slate-400'>
+                    活跃峰值时段
+                  </div>
+                  <div className='font-bold text-slate-900 dark:text-white mt-1 tabular-nums'>
+                    {insights.peakHour !== null
+                      ? `${String(insights.peakHour).padStart(2, '0')}:00 - ${String((insights.peakHour + 1) % 24).padStart(2, '0')}:00`
+                      : '--'}
+                  </div>
+                  <div className='text-[11px] text-[#2563EB] font-semibold mt-0.5 tabular-nums'>
+                    {insights.peakHourMs > 0 ? formatMs(insights.peakHourMs) : '暂无峰值'}
+                  </div>
+                </div>
+
+                <button
+                  type='button'
+                  disabled={!insights.topSiteDomain}
+                  onClick={() => insights.topSiteDomain && onJumpToDetail(insights.topSiteDomain)}
+                  className='text-left p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 hover:border-[#2563EB]/40 transition-colors disabled:cursor-default'
+                >
+                  <div className='text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between'>
+                    <span>最主要时间去向</span>
+                    {insights.topSiteDomain && <ChevronRight className='w-3 h-3 text-slate-400' />}
+                  </div>
+                  <div className='font-bold text-slate-900 dark:text-white mt-1 truncate'>
+                    {insights.topSiteDomain || '--'}
+                  </div>
+                  <div className='text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold mt-0.5'>
+                    {insights.topSiteCategoryLabel || '未分类'}
+                  </div>
+                </button>
+
+                <button
+                  type='button'
+                  disabled={!insights.topDistractingDomain}
+                  onClick={() =>
+                    insights.topDistractingDomain && onJumpToDetail(insights.topDistractingDomain)
+                  }
+                  className='text-left p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 hover:border-rose-400/50 transition-colors disabled:cursor-default'
+                >
+                  <div className='text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between'>
+                    <span>主要分心/娱乐站点</span>
+                    {insights.topDistractingDomain && (
+                      <ChevronRight className='w-3 h-3 text-slate-400' />
+                    )}
+                  </div>
+                  <div className='font-bold text-slate-900 dark:text-white mt-1 truncate'>
+                    {insights.topDistractingDomain || '保持专注，暂无分心'}
+                  </div>
+                  <div className='text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-0.5 tabular-nums'>
+                    {insights.topDistractingMs > 0 ? formatMs(insights.topDistractingMs) : '0秒'}
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* 右 1 列：今日目标完成环 */}
+            <div className='bento-card p-5 flex items-center justify-between gap-4'>
+              <div className='space-y-1.5 min-w-0'>
+                <div className='flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white'>
+                  <Target className='w-4 h-4 text-emerald-600 dark:text-emerald-400' />
+                  <span>今日注意力预算</span>
+                </div>
+                <div className='text-lg font-extrabold text-slate-900 dark:text-white tabular-nums'>
+                  {formatMs(todayGoalActiveMs)}
+                  <span className='text-xs font-semibold text-slate-400 ml-1'>
+                    / {settings.dailyGoalHours}h
+                  </span>
+                </div>
+                <div className='text-[11px] text-slate-500 dark:text-slate-400'>
+                  {settings.enableDailyGoal
+                    ? goalProgressPct >= 100
+                      ? '已达到今日设定上限，注意适当休息'
+                      : `剩余可用预算 ${Math.max(0, 100 - goalProgressPct)}%`
+                    : '目标提醒未开启'}
+                </div>
+                {!settings.enableDailyGoal && (
+                  <button
+                    type='button'
+                    onClick={onJumpToSettings}
+                    className='text-[11px] font-bold text-[#2563EB] hover:underline inline-flex items-center'
+                  >
+                    前往偏好设置开启
+                    <ChevronRight className='w-3 h-3' />
+                  </button>
+                )}
+              </div>
+
+              <div className='relative w-16 h-16 shrink-0 flex items-center justify-center'>
+                <svg className='w-16 h-16 -rotate-90' viewBox='0 0 64 64'>
+                  <circle
+                    cx='32'
+                    cy='32'
+                    r={ringRadius}
+                    fill='none'
+                    strokeWidth='6'
+                    className='stroke-slate-100 dark:stroke-slate-800'
+                  />
+                  <circle
+                    cx='32'
+                    cy='32'
+                    r={ringRadius}
+                    fill='none'
+                    strokeWidth='6'
+                    strokeLinecap='round'
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringOffset}
+                    className={
+                      goalProgressPct >= 100
+                        ? 'stroke-rose-500 transition-all duration-500'
+                        : 'stroke-[#2563EB] transition-all duration-500'
+                    }
+                  />
+                </svg>
+                <span className='absolute text-xs font-extrabold text-slate-800 dark:text-slate-100 tabular-nums'>
+                  {goalProgressPct}%
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 3: 3 列非对称 Bento (趋势面积图 + 分类环形图) */}
+          <div className='grid grid-cols-1 lg:grid-cols-3 gap-5'>
+            <div className='lg:col-span-2 bento-card p-6'>
+              <div className='flex items-center justify-between mb-3'>
+                <div>
+                  <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                    {isSingleDay
+                      ? `${startDate} · 24 小时活跃与驻留趋势`
+                      : '周期每日活跃与驻留趋势'}
+                  </h3>
+                  <p className='text-[11px] text-slate-500 dark:text-slate-400 mt-0.5'>
+                    实线为真实交互活跃时长，虚线为页面总驻留时长
+                  </p>
+                </div>
+              </div>
+              <EChart
+                option={trendChartOption}
+                style={{ height: '270px' }}
+                ariaLabel='活跃与驻留趋势图'
+              />
+            </div>
+
+            <div className='bento-card p-6 flex flex-col justify-between'>
+              <div className='flex items-center justify-between mb-2'>
+                <div className='flex items-center gap-2'>
+                  <PieChartIcon className='w-4 h-4 text-indigo-500' />
+                  <h3 className='text-sm font-bold text-slate-900 dark:text-white'>分类时间构成</h3>
+                </div>
+                <span className='text-[11px] text-slate-400'>点击筛选明细</span>
+              </div>
+
+              <div className='relative'>
+                <EChart
+                  option={categoryDonutOption}
+                  style={{ height: '165px' }}
+                  ariaLabel='网站分类占比环形图'
+                  onChartClick={handleDonutClick}
+                />
+                <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
+                  <span className='text-[10px] font-bold text-slate-400 uppercase'>生产力</span>
+                  <span className='text-lg font-extrabold text-slate-900 dark:text-white tabular-nums'>
+                    {categoryAnalytics.productivityScore}
+                  </span>
+                </div>
+              </div>
+
+              <div className='space-y-1.5 mt-2'>
+                {categoryAnalytics.breakdown.slice(0, 4).map((item) => (
+                  <button
+                    type='button'
+                    key={item.category.id}
+                    onClick={() => onJumpToCategory(item.category.id)}
+                    className='w-full flex items-center justify-between text-xs px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors'
+                  >
+                    <div className='flex items-center gap-2 min-w-0'>
+                      <span
+                        className='w-2.5 h-2.5 rounded-full shrink-0'
+                        style={{ backgroundColor: item.category.color }}
+                      />
+                      <span className='font-semibold text-slate-700 dark:text-slate-200 truncate'>
+                        {item.category.label}
+                      </span>
+                    </div>
+                    <div className='flex items-center gap-2 tabular-nums shrink-0'>
+                      <span className='font-mono font-bold text-slate-800 dark:text-slate-100'>
+                        {formatMs(item.activeTimeMs)}
+                      </span>
+                      <span className='text-[11px] text-slate-400 w-10 text-right'>
+                        {item.sharePercent}%
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Row 4: 2 列可点击下钻的横向对比图 */}
+          <div className='grid grid-cols-1 lg:grid-cols-2 gap-5'>
+            <div className='bento-card p-6'>
+              <div className='flex items-center justify-between mb-4'>
+                <div className='flex items-center space-x-2'>
+                  <Activity className='w-5 h-5 text-[#2563EB]' />
+                  <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                    实际活跃时间对比 (Top 10)
+                  </h3>
+                </div>
+                <span className='text-[11px] text-slate-400'>点击柱条下钻详情</span>
               </div>
               <EChart
                 option={activeComparisonChartOption}
                 style={{ height: '300px' }}
                 ariaLabel='活跃时间对比图'
+                onChartClick={handleActiveBarClick}
               />
             </div>
 
-            {/* 挂机/后台时长对比 */}
-            <div className='bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm'>
-              <div className='flex items-center space-x-2 mb-4'>
-                <Clock className='w-5 h-5 text-[#64748B]' />
-                <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
-                  挂机/后台时长对比 (Top 10 网站)
-                </h3>
+            <div className='bento-card p-6'>
+              <div className='flex items-center justify-between mb-4'>
+                <div className='flex items-center space-x-2'>
+                  <Clock className='w-5 h-5 text-slate-500' />
+                  <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                    挂机/后台时长对比 (Top 10)
+                  </h3>
+                </div>
+                <span className='text-[11px] text-slate-400'>点击柱条下钻详情</span>
               </div>
               <EChart
                 option={idleComparisonChartOption}
                 style={{ height: '300px' }}
                 ariaLabel='挂机后台时长对比图'
+                onChartClick={handleIdleBarClick}
               />
             </div>
           </div>
 
-          {/* 网站使用明细列表 */}
-          <div className='bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm space-y-4'>
-            <div className='flex items-center justify-between border-b border-slate-100 dark:border-neutral-900 pb-3'>
-              <div className='flex items-center space-x-2'>
-                <Globe className='w-5 h-5 text-[#2563EB]' />
-                <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
-                  网站使用明细列表
-                </h3>
+          {/* Row 5: 3 列非对称 Bento (自然周 7 列交互专注热力日历 + 交互式 Top 榜) */}
+          <div className='grid grid-cols-1 lg:grid-cols-3 gap-5'>
+            <div className='lg:col-span-2 bento-card p-6 flex flex-col justify-between'>
+              <div className='flex flex-wrap items-center justify-between gap-2 mb-3'>
+                <div className='flex items-center gap-2'>
+                  <CalendarDays className='w-4 h-4 text-[#2563EB]' />
+                  <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                    近 30 天专注热力日历
+                  </h3>
+                </div>
+                <div className='text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums'>
+                  {hoveredCell
+                    ? `${hoveredCell.date} · 活跃 ${formatMs(hoveredCell.activeTimeMs)} / 驻留 ${formatMs(hoveredCell.openTimeMs)}`
+                    : `活跃 ${heatmapSummary.activeDays} / 30 天 · 单日最高 ${formatMs(heatmapSummary.maxDayActiveMs)}`}
+                </div>
               </div>
-              <span className='text-xs text-[#64748B] dark:text-gray-400 font-medium'>
-                共 {domainStatsList.length} 个网站记录
-              </span>
-            </div>
 
-            <div className='max-h-[360px] overflow-y-auto border border-slate-100 dark:border-neutral-900 rounded-xl relative'>
-              <table className='w-full text-left text-xs border-collapse'>
-                <thead className='sticky top-0 z-10 bg-slate-50 dark:bg-neutral-950 shadow-sm'>
-                  <tr className='border-b border-slate-200 dark:border-neutral-800 text-[#64748B] dark:text-gray-400 font-semibold'>
-                    <th className='py-3 px-4 bg-slate-50 dark:bg-neutral-950'>网站图标与名称</th>
-                    <th className='py-3 px-4 bg-slate-50 dark:bg-neutral-950'>网站域名</th>
-                    <th className='py-3 px-4 bg-slate-50 dark:bg-neutral-950'>
-                      实际活跃时间及对比占比
-                    </th>
-                    <th className='py-3 px-4 bg-slate-50 dark:bg-neutral-950'>
-                      总驻留时间及对比占比
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className='divide-y divide-slate-100 dark:divide-neutral-900'>
-                  {domainStatsList.map((d) => {
-                    const title =
-                      (domainMap && domainMap[d.domain] && domainMap[d.domain].title) || d.domain
-                    const activeRatio =
-                      totalActiveMs > 0
-                        ? ((d.activeTimeMs / totalActiveMs) * 100).toFixed(1)
-                        : '0.0'
-                    const openRatio =
-                      totalOpenMs > 0 ? ((d.openTimeMs / totalOpenMs) * 100).toFixed(1) : '0.0'
-
+              {/* 星期表头 + 自然周对齐格子 */}
+              <div className='space-y-1.5'>
+                <div className='grid grid-cols-7 gap-2 text-center text-[10px] font-bold text-slate-400'>
+                  {WEEKDAY_LABELS.map((w) => (
+                    <span key={w}>周{w}</span>
+                  ))}
+                </div>
+                <div className='grid grid-cols-7 gap-2'>
+                  {Array.from({ length: leadingEmptyDays }).map((_, idx) => (
+                    <div key={`empty-${idx}`} className='h-9' />
+                  ))}
+                  {heatmapSummary.cells.map((cell) => {
+                    const hasData = cell.activeTimeMs > 0 || cell.openTimeMs > 0
+                    const isSelectedDay = startDate === cell.date && endDate === cell.date
                     return (
-                      <tr
-                        key={d.domain}
-                        className='hover:bg-slate-50 dark:hover:bg-neutral-800/80 transition-colors'
+                      <button
+                        type='button'
+                        key={cell.date}
+                        onMouseEnter={() => setHoveredCell(cell)}
+                        onMouseLeave={() => setHoveredCell(null)}
+                        onClick={() => hasData && onSelectDate(cell.date)}
+                        title={`${cell.date}\n实际活跃: ${formatMs(cell.activeTimeMs)}\n总驻留: ${formatMs(cell.openTimeMs)}${hasData ? '\n点击查看当日详情' : ''}`}
+                        className={`h-9 rounded-xl ${heatmapLevelClass(cell.level)} border ${
+                          isSelectedDay
+                            ? 'ring-2 ring-[#2563EB] border-[#2563EB]'
+                            : 'border-black/5 dark:border-white/5'
+                        } flex items-center justify-center transition-transform ${
+                          hasData ? 'hover:scale-105 cursor-pointer' : 'cursor-default opacity-80'
+                        }`}
                       >
-                        {/* 网站图标与名称 */}
-                        <td className='py-3 px-4 font-medium text-slate-900 dark:text-gray-200'>
-                          <div className='flex items-center space-x-2.5 max-w-[220px] truncate'>
-                            <FaviconImg domain={d.domain} className='w-5 h-5 shrink-0' />
-                            <span className='truncate font-semibold' title={title}>
-                              {title}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* 网站域名 */}
-                        <td className='py-3 px-4 font-mono text-[#64748B] dark:text-gray-400'>
-                          {d.domain}
-                        </td>
-
-                        {/* 实际活跃时间及对比占比 (上下结构) */}
-                        <td className='py-3 px-4'>
-                          <div className='flex flex-col space-y-1.5 max-w-[160px]'>
-                            <div className='flex items-center justify-between text-xs'>
-                              <span className='font-bold text-[#2563EB] font-mono'>
-                                {formatMs(d.activeTimeMs)}
-                              </span>
-                              <span className='text-[11px] font-bold text-slate-500 dark:text-gray-500 font-mono ml-2'>
-                                {activeRatio}%
-                              </span>
-                            </div>
-                            <div className='w-full h-1.5 bg-slate-100 dark:bg-neutral-900 rounded-full overflow-hidden'>
-                              <div
-                                className='h-full bg-[#2563EB] rounded-full transition-all duration-300'
-                                style={{ width: `${Math.min(100, Number(activeRatio))}%` }}
-                              />
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* 总驻留时间及对比占比 (上下结构) */}
-                        <td className='py-3 px-4'>
-                          <div className='flex flex-col space-y-1.5 max-w-[160px]'>
-                            <div className='flex items-center justify-between text-xs'>
-                              <span className='font-bold text-slate-700 dark:text-gray-300 font-mono'>
-                                {formatMs(d.openTimeMs)}
-                              </span>
-                              <span className='text-[11px] font-bold text-slate-500 dark:text-gray-500 font-mono ml-2'>
-                                {openRatio}%
-                              </span>
-                            </div>
-                            <div className='w-full h-1.5 bg-slate-100 dark:bg-neutral-900 rounded-full overflow-hidden'>
-                              <div
-                                className='h-full bg-slate-400 rounded-full transition-all duration-300'
-                                style={{ width: `${Math.min(100, Number(openRatio))}%` }}
-                              />
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
+                        <span
+                          className={`text-[11px] font-bold tabular-nums ${
+                            cell.level >= 3
+                              ? 'text-white dark:text-slate-950'
+                              : 'text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {cell.date.slice(5)}
+                        </span>
+                      </button>
                     )
                   })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                </div>
+              </div>
 
-          {/* 24h 分布 + 排行榜 */}
-          <div className='grid grid-cols-3 gap-6'>
-            <div className='col-span-2 bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm'>
-              <h3 className='text-sm font-bold text-slate-900 dark:text-white mb-4'>
-                24 小时活跃时段分布
-              </h3>
-              <EChart option={hourOption} style={{ height: '240px' }} ariaLabel='24小时分布图' />
+              <div className='flex items-center justify-between mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400'>
+                <span>点击有数据的日期方块，可直接切入当日视图</span>
+                <div className='flex items-center gap-1.5'>
+                  <span>少</span>
+                  {([0, 1, 2, 3, 4] as const).map((lv) => (
+                    <span
+                      key={lv}
+                      className={`w-3 h-3 rounded ${heatmapLevelClass(lv)} inline-block`}
+                    />
+                  ))}
+                  <span>多</span>
+                </div>
+              </div>
             </div>
-            <div className='bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 p-6 rounded-2xl shadow-sm'>
-              <h3 className='text-sm font-bold text-slate-900 dark:text-white mb-4'>
-                域名时长排行榜
-              </h3>
-              <div className='space-y-3 max-h-[220px] overflow-y-auto pr-1'>
-                {domainStatsList.map((d, index) => (
-                  <div key={d.domain} className='flex items-center justify-between text-xs'>
-                    <div className='flex items-center space-x-2 truncate max-w-[160px]'>
-                      <span className='font-bold text-[#64748B]'>{index + 1}.</span>
-                      <span className='font-medium text-slate-800 dark:text-gray-200 truncate'>
-                        {d.domain}
+
+            {/* 交互式 Top 域名速览榜 */}
+            <div className='bento-card p-6 flex flex-col'>
+              <div className='flex items-center justify-between mb-4'>
+                <h3 className='text-sm font-bold text-slate-900 dark:text-white'>
+                  站点专注排行 (共 {domainStatsList.length} 站)
+                </h3>
+              </div>
+
+              <div className='space-y-2.5 max-h-[280px] overflow-y-auto pr-1'>
+                {domainStatsList.slice(0, 12).map((d, index) => {
+                  const catId = getDomainCategory(d.domain, settings.domainCategories)
+                  const catMeta = CATEGORY_MAP[catId]
+                  const share =
+                    totalActiveMs > 0
+                      ? Math.min(100, Math.round((d.activeTimeMs / totalActiveMs) * 100))
+                      : 0
+
+                  return (
+                    <button
+                      key={d.domain}
+                      type='button'
+                      onClick={() => onJumpToDetail(d.domain)}
+                      className='w-full text-left p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors flex items-center gap-2.5 group'
+                    >
+                      <span className='text-[11px] font-bold text-slate-400 w-4 tabular-nums shrink-0'>
+                        {index + 1}
                       </span>
-                    </div>
-                    <span className='font-bold text-[#2563EB]'>{formatMs(d.activeTimeMs)}</span>
-                  </div>
-                ))}
+                      <FaviconImg domain={d.domain} className='w-5 h-5 shrink-0' />
+                      <div className='flex-1 min-w-0'>
+                        <div className='flex items-center justify-between gap-2 text-xs'>
+                          <span className='font-semibold text-slate-800 dark:text-slate-100 truncate group-hover:text-[#2563EB]'>
+                            {d.domain}
+                          </span>
+                          <span className='font-bold text-[#2563EB] font-mono tabular-nums shrink-0'>
+                            {formatMs(d.activeTimeMs)}
+                          </span>
+                        </div>
+                        <div className='flex items-center gap-2 mt-1'>
+                          <span className={`w-1.5 h-1.5 rounded-full ${catMeta.dotClass}`} />
+                          <div className='flex-1 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden'>
+                            <div
+                              className='h-full rounded-full'
+                              style={{ width: `${share}%`, backgroundColor: catMeta.color }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </div>
